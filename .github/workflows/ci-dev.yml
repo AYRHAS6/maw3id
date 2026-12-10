@@ -1,15 +1,32 @@
 name: ci-dev
 
+# This workflow builds, scans and publishes the APPLICATION images.
+# Changes that only touch infrastructure (infra/terraform, infra/gitops) or documentation
+# must not rebuild those images. This also prevents a CI loop: when CI later commits new
+# image tags into infra/gitops, that commit must not trigger this workflow again.
+# A commit that mixes ignored and non-ignored files still runs the full pipeline.
 on:
   push:
     branches:
       - main
       - feature1
       - integrate/feature1-test
+    paths-ignore:
+      - "infra/**"
+      - "docs/**"
+      - "**/*.md"
+      - ".github/CODEOWNERS"
+      - ".github/pull_request_template.md"
   pull_request:
     branches:
       - main
       - feature1
+    paths-ignore:
+      - "infra/**"
+      - "docs/**"
+      - "**/*.md"
+      - ".github/CODEOWNERS"
+      - ".github/pull_request_template.md"
 
 permissions:
   contents: read
