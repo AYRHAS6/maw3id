@@ -62,7 +62,7 @@ class ManifestContract(unittest.TestCase):
         self.assertIn("sa-frontend", used)
         self.assertLessEqual(used, created | {"default"})
 
-    def test_ci_builds_the_frontend_with_the_production_keycloak_address(self):
+    def test_ci_builds_the_frontend_with_the_production_addresses(self):
         config = next(x for x in self.docs if x.get("kind") == "ConfigMap" and x["metadata"]["name"] == "tiko-config")
         workflow = yaml.safe_load((ROOT / ".github/workflows/ci-dev.yml").read_text(encoding="utf-8"))
         builds = [s["with"] for s in workflow["jobs"]["frontend"]["steps"] if s.get("with", {}).get("file") == "frontend/Dockerfile"]
@@ -70,6 +70,8 @@ class ManifestContract(unittest.TestCase):
         for build in builds:
             self.assertIn("VITE_KEYCLOAK_URL=", build["build-args"])
             self.assertIn(f"'{config['data']['TIKO_AUTH_ORIGIN']}'", build["build-args"])
+            self.assertIn("VITE_PORTAL_HOST=", build["build-args"])
+            self.assertIn(f"'{config['data']['TIKO_PORTAL_HOST']}'", build["build-args"])
 
     def test_same_signing_key_reaches_all_nine_backends_and_never_frontend(self):
         backends = []
