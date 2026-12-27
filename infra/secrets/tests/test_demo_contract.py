@@ -63,7 +63,7 @@ class DemoContractTests(unittest.TestCase):
         self.assertEqual(demo['PLATFORM_PAYMENTS_PROVIDER'],'fake')
         self.assertEqual((demo['TIKO_SMTP_HOST'],demo['TIKO_MAIL_FROM']),('',''))
         self.assertEqual(environment(find(self.demo,'Deployment','organization-service'))['PLATFORM_EMAIL_SIMULATED']['value'],'true')
-        self.assertEqual(prod['PLATFORM_PAYMENTS_PROVIDER'],'stripe')
+        self.assertEqual(prod['PLATFORM_PAYMENTS_PROVIDER'],'auto')
         self.assertEqual(prod['TIKO_SMTP_AUTH'],'true')
         self.assertEqual(environment(find(self.prod,'Deployment','organization-service'))['PLATFORM_EMAIL_SIMULATED']['value'],'false')
 
