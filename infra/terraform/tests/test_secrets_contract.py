@@ -51,6 +51,26 @@ class ManifestContract(unittest.TestCase):
             "tiko/production/application", "tiko/production/ses",
         })
 
+    def test_every_service_account_used_by_a_pod_is_created(self):
+        created = {x["metadata"]["name"] for x in self.docs if x.get("kind") == "ServiceAccount"}
+        used = {
+            x["spec"]["template"]["spec"]["serviceAccountName"]
+            for x in self.docs
+            if x.get("kind") in ("Deployment", "StatefulSet", "Job")
+            and "serviceAccountName" in x["spec"]["template"]["spec"]
+        }
+        self.assertIn("sa-frontend", used)
+        self.assertLessEqual(used, created | {"default"})
+
+    def test_ci_builds_the_frontend_with_the_production_keycloak_address(self):
+        config = next(x for x in self.docs if x.get("kind") == "ConfigMap" and x["metadata"]["name"] == "tiko-config")
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci-dev.yml").read_text(encoding="utf-8"))
+        builds = [s["with"] for s in workflow["jobs"]["frontend"]["steps"] if s.get("with", {}).get("file") == "frontend/Dockerfile"]
+        self.assertEqual(len(builds), 2)
+        for build in builds:
+            self.assertIn("VITE_KEYCLOAK_URL=", build["build-args"])
+            self.assertIn(f"'{config['data']['TIKO_AUTH_ORIGIN']}'", build["build-args"])
+
     def test_same_signing_key_reaches_all_nine_backends_and_never_frontend(self):
         backends = []
         for obj in self.docs:

@@ -525,6 +525,9 @@ jobs:
         with:
           context: frontend
           file: frontend/Dockerfile
+          # compiled into the JavaScript: the public Keycloak address of the prod overlay (TIKO_AUTH_ORIGIN)
+          build-args: |
+            VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.maw3id.lat' }}
           push: false
           load: true
           tags: scan-target:frontend
@@ -554,6 +557,9 @@ jobs:
         with:
           context: frontend
           file: frontend/Dockerfile
+          # compiled into the JavaScript: the public Keycloak address of the prod overlay (TIKO_AUTH_ORIGIN)
+          build-args: |
+            VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.maw3id.lat' }}
           push: true
           tags: ghcr.io/${{ steps.lower.outputs.owner }}/safeops:frontend-${{ github.sha }}
           labels: |
