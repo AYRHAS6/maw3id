@@ -13,7 +13,7 @@ spec:
   # REPLACE_ME: switch to a dedicated "observability" AppProject once infra/gitops/platform defines it.
   project: default
   source:
-    repoURL: https://github.com/laamri/SafeOps-.git
+    repoURL: https://github.com/AYRHAS6/maw3id.git
     targetRevision: HEAD
     path: infra/gitops/observability/manifests/config
   destination:

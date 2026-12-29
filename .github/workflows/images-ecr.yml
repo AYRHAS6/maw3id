@@ -128,6 +128,8 @@ jobs:
       IMAGES: ${{ needs.promote.outputs.images }}
       # With the default token, GitHub runs no workflow on the pull request. GITOPS_TOKEN (optional) lets the checks run.
       GH_TOKEN: ${{ secrets.GITOPS_TOKEN || github.token }}
+      # this repository, even in a fork: gh would open the pull request in the parent repository
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -21,7 +21,7 @@ spec:
         releaseName: loki
         valueFiles:
           - $values/infra/gitops/observability/values/loki.yaml
-    - repoURL: https://github.com/laamri/SafeOps-.git
+    - repoURL: https://github.com/AYRHAS6/maw3id.git
       # HEAD = the default branch of the repository.
       targetRevision: HEAD
       ref: values

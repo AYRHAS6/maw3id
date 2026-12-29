@@ -19,7 +19,7 @@ variable "argocd_chart_version" {
 variable "repository_url" {
   description = "Git repository read by Argo CD. It is public: no credential"
   type        = string
-  default     = "https://github.com/laamri/SafeOps-.git"
+  default     = "https://github.com/AYRHAS6/maw3id.git"
 }
 
 variable "repository_revision" {
