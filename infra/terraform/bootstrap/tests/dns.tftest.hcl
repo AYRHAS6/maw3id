@@ -5,6 +5,7 @@ mock_provider "aws" {
   mock_data "aws_partition" { defaults = { partition = "aws" } }
   mock_data "aws_iam_policy_document" { defaults = { json = "{}" } }
   mock_resource "aws_iam_policy" { defaults = { arn = "arn:aws:iam::111122223333:policy/tiko-ecr-push" } }
+  mock_resource "aws_sns_topic" { defaults = { arn = "arn:aws:sns:eu-north-1:111122223333:tiko-alerts" } }
   mock_resource "aws_acm_certificate" {
     defaults = {
       domain_validation_options = [

@@ -13,6 +13,11 @@ output "observability_buckets" {
   value       = { for name, bucket in aws_s3_bucket.observability : name => bucket.bucket }
 }
 
+output "alerts_topic_arn" {
+  description = "Topic of the alerts, given to Alertmanager by the gitops root"
+  value       = local.alerts_topic_arn
+}
+
 output "kubeconfig_command" {
   description = "Command that gives kubectl access to the cluster"
   value       = "aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.region}"

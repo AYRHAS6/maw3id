@@ -15,6 +15,8 @@ Sending domain: applied on 2026-12-16. Image registry: moved here from `platform
   before any other resource: the KMS key and the bucket depend on it. Usage paid by the Free Tier
   credits is counted (`include_credit = false`), otherwise the alerts would stay silent while the
   credits run out.
+- SNS topic `tiko-alerts`: the e-mails of Alertmanager (CYBER-632), to the addresses of the budget alerts. AWS sends each
+  one a confirmation link: no alert before it is opened.
 - S3 bucket `tiko-tfstate-<account-id>`: versioned, encrypted with its own KMS key, public access
   blocked, TLS only, old state versions deleted after 90 days. Bucket and key have `prevent_destroy`.
 - KMS key `alias/tiko-tfstate`, with yearly rotation.

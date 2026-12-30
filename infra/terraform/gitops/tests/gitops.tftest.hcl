@@ -17,6 +17,7 @@ override_data {
     outputs = {
       cluster_name          = "tiko"
       observability_buckets = { loki = "tiko-loki-111122223333", tempo = "tiko-tempo-111122223333" }
+      alerts_topic_arn      = "arn:aws:sns:eu-north-1:111122223333:tiko-alerts"
     }
   }
 }
@@ -69,6 +70,13 @@ run "observability_gets_its_buckets_and_follows_the_same_revision" {
     ])
     error_message = "every Application reads the revision given to Argo CD"
   }
+  # the topic is set by position: it must be the position of the receiver "team"
+  assert {
+    condition = strcontains(helm_release.applications.values[0], "receivers[${index(
+      yamldecode(file("../../gitops/observability/values/kube-prometheus-stack.yaml")).alertmanager.config.receivers[*].name, "team"
+    )}].sns_configs[0].topic_arn")
+    error_message = "the topic must be given to the receiver \"team\" of the values"
+  }
   assert {
     condition = {
       for p in yamldecode(helm_release.applications.values[0]).applications.observability.source.kustomize.patches :
@@ -80,8 +88,9 @@ run "observability_gets_its_buckets_and_follows_the_same_revision" {
         "loki.storage.bucketNames.ruler"  = "tiko-loki-111122223333"
         "loki.storage.bucketNames.admin"  = "tiko-loki-111122223333"
       }
-      tempo = { "tempo.storage.trace.s3.bucket" = "tiko-tempo-111122223333" }
+      tempo                 = { "tempo.storage.trace.s3.bucket" = "tiko-tempo-111122223333" }
+      kube-prometheus-stack = { "alertmanager.config.receivers[1].sns_configs[0].topic_arn" = "arn:aws:sns:eu-north-1:111122223333:tiko-alerts" }
     }
-    error_message = "only Loki and Tempo get a bucket, each its own"
+    error_message = "Loki and Tempo each get their own bucket, Alertmanager the alerts topic"
   }
 }

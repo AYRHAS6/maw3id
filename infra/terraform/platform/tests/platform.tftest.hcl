@@ -126,3 +126,20 @@ run "observability_buckets_are_private_and_leave_with_the_session" {
     error_message = "the buckets must be private, and must not block `session.sh down`"
   }
 }
+
+run "alertmanager_only_publishes_the_alerts" {
+  command = plan
+  assert {
+    condition = (
+      jsondecode(aws_iam_role_policy.alertmanager.policy).Statement == [{
+        Sid      = "PublishTheAlerts"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = ["arn:aws:sns:eu-north-1:111122223333:tiko-alerts"]
+      }] &&
+      aws_eks_pod_identity_association.alertmanager.service_account == "kps-alertmanager" &&
+      jsondecode(aws_iam_role.alertmanager.assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/kubernetes-service-account"] == "kps-alertmanager"
+    )
+    error_message = "Alertmanager may publish to the alerts topic, and nothing else"
+  }
+}

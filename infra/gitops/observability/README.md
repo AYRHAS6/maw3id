@@ -6,7 +6,8 @@ Cluster observability for Tiko on EKS, deployed by Argo CD (automated sync, prun
 Jira: CYBER-632 (this folder: metrics, logs, traces, alerts, dashboards), CYBER-633 (Falco, Falcosidekick, Wazuh agents: not started)
 
 Status: connected to AWS, not deployed yet: `session.sh up` installs it. The 9 services and RabbitMQ expose their
-metrics (checked on EKS on 2026-12-30). Traces are off: `OTEL_SDK_DISABLED` is `"true"` in the prod overlay.
+metrics (checked on EKS on 2026-12-30). Traces are on in the prod overlay
+(`OTEL_SDK_DISABLED: "false"`).
 
 ## What runs here (namespace `observability`)
 
@@ -23,7 +24,7 @@ services ─ OTLP :4317/:4318 ─► Alloy ─► Tempo ─► S3          (trac
                                     └─► Prometheus OTLP      (metrics, optional)
 Prometheus ─ scrape /actuator/prometheus (port "management") ─► 9 services, RabbitMQ
 Tempo metrics-generator ─ remote write ─► Prometheus          (service graph)
-Grafana ─► Prometheus, Loki, Tempo        Alertmanager ─► receiver "null" (to configure)
+Grafana ─► Prometheus, Loki, Tempo        Alertmanager ─► SNS ─► e-mail (warning, critical)
 ```
 
 ## Layout
@@ -75,14 +76,14 @@ The default kube-prometheus-stack dashboards are also loaded.
 
 ## Contract with the apps (`infra/gitops/apps`, services in `backend/`)
 
-Done for the metrics and the logs. Tracing stays to turn on.
+Done.
 
 | Who | What |
 |---|---|
 | Each Service in namespace `tiko` | label `app.kubernetes.io/name: <service>` and a port **named `management`** |
 | Each pod | same label `app.kubernetes.io/name` (Alloy uses it as the `app` log label) |
 | Each Spring Boot service | `micrometer-registry-prometheus`; `management.server.port=<management port>`; `management.endpoints.web.exposure.include=health,prometheus`; `management.metrics.distribution.percentiles-histogram.http.server.requests=true` (p95 alert) |
-| Tracing (optional, later) | OTLP export to `http://alloy.observability.svc:4318` (HTTP) or `:4317` (gRPC); JSON logs with `trace_id` / `span_id` fields |
+| Tracing | OTLP export to `http://alloy.observability.svc:4318` (HTTP) or `:4317` (gRPC); JSON logs with `trace_id` / `span_id` fields |
 | RabbitMQ | Service `rabbitmq` in `tiko`, label `app.kubernetes.io/name: rabbitmq`, port named `prometheus` (15692) |
 
 Services covered: api-gateway, appointment-service, estimation-service, notification-service, onboarding-service,
@@ -94,11 +95,14 @@ organization-service, queue-service, ticket-service, user-service.
 |---|---|
 | Buckets `tiko-loki-<account id>` and `tiko-tempo-<account id>`, deleted with the session | `infra/terraform/platform/observability.tf` |
 | One role per bucket, given to the service accounts `loki` and `tempo` by EKS Pod Identity | same |
-| Names of the buckets given to the charts (the account id stays out of Git) | `infra/terraform/gitops/applications.tf` |
+| Topic `tiko-alerts` and its e-mail subscriptions (the addresses of the budget alerts), permanent | `infra/terraform/bootstrap/alerts.tf` |
+| Role of Alertmanager: publish to this topic, nothing else | `infra/terraform/platform/observability.tf` |
+| Names of the buckets and of the topic given to the charts (the account id stays out of Git) | `infra/terraform/gitops/applications.tf` |
 | Volumes: StorageClass `ebs-csi-default-sc` (gp3), created by the EBS CSI add-on | `infra/terraform/platform/eks.tf` |
 
-Still to decide: the destination of the alerts (receiver `null`: they are only visible in Alertmanager and Grafana),
-and a dedicated AppProject instead of `default`.
+No e-mail before the bootstrap root is applied and each address has opened the confirmation link sent by AWS.
+
+Still to decide: a dedicated AppProject instead of `default`.
 
 ## Validate locally
 

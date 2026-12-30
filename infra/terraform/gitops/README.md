@@ -16,7 +16,7 @@ Status: written, not applied yet. Needs the platform root.
   of `bootstrap` in the account. The tags stay in Git, updated by pull requests.
 
 - The application `observability` (CYBER-632): it creates the six Applications of `infra/gitops/observability/argocd` and
-  gives Loki and Tempo the name of their bucket, which contains the account id.
+  gives Loki and Tempo the name of their bucket and Alertmanager its topic: these contain the account id.
 
 Argo CD reads the default branch. To deploy another one: `terraform apply -var repository_revision=<branch>`.
 

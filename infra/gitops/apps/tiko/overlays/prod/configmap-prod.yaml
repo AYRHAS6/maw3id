@@ -37,8 +37,8 @@ data:
   PLATFORM_PAYMENTS_PROVIDER: "auto"
   PLATFORM_PROVISIONAL_PRICES: ""
 
-  # Observability
-  OTEL_SDK_DISABLED: "true"
+  # Observability: traces are sent to Alloy (infra/gitops/observability)
+  OTEL_SDK_DISABLED: "false"
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://alloy.observability.svc:4318"
 
   # Application behaviour

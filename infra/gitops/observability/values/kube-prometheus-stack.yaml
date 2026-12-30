@@ -75,9 +75,9 @@ alertmanager:
         memory: 64Mi
       limits:
         memory: 256Mi
-  # No receiver with credentials yet: every alert goes to "null".
-  # Add real receivers (Slack, e-mail, Wazuh webhook) through AlertmanagerConfig objects whose
-  # secrets come from External Secrets, never here.
+  # Warnings and critical alerts go to the team by e-mail, through the SNS topic of
+  # infra/terraform/bootstrap/alerts.tf. No credentials: EKS Pod Identity (service account "kps-alertmanager").
+  # The rest (Watchdog, info) is only visible in Alertmanager and Grafana.
   config:
     route:
       group_by: ["alertname", "namespace", "job"]
@@ -86,11 +86,18 @@ alertmanager:
       repeat_interval: 12h
       receiver: "null"
       routes:
-        - receiver: "null"
+        - receiver: team
           matchers:
-            - alertname = "Watchdog"
+            - severity =~ "warning|critical"
     receivers:
       - name: "null"
+      # keep it second: infra/terraform/gitops sets its topic by position (the ARN contains the account id)
+      - name: team
+        sns_configs:
+          - topic_arn: set-by-terraform
+            send_resolved: true
+            sigv4:
+              region: eu-north-1
 
 # ------------------------------------------------------------------ Grafana
 grafana:

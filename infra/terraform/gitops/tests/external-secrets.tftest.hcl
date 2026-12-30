@@ -14,6 +14,7 @@ override_data {
   values = { outputs = {
     cluster_name          = "tiko"
     observability_buckets = { loki = "tiko-loki-111122223333", tempo = "tiko-tempo-111122223333" }
+    alerts_topic_arn      = "arn:aws:sns:eu-north-1:111122223333:tiko-alerts"
   } }
 }
 

@@ -6,7 +6,7 @@ locals {
   image_repositories = sort([for name in data.aws_ecr_repositories.all.names : name if startswith(name, "${var.project}/")])
 
   # infra/gitops/observability/argocd: what Terraform sets in the Applications it contains.
-  # The names of the buckets contain the account id, which stays out of Git.
+  # The names of the buckets and of the alerts topic contain the account id, which stays out of Git.
   observability_buckets = data.terraform_remote_state.platform.outputs.observability_buckets
   observability_helm_parameters = {
     loki = [
@@ -14,6 +14,11 @@ locals {
       { name = "loki.storage.bucketNames.${use}", value = local.observability_buckets["loki"] }
     ]
     tempo = [{ name = "tempo.storage.trace.s3.bucket", value = local.observability_buckets["tempo"] }]
+    # receiver 1 of the values is "team"
+    kube-prometheus-stack = [{
+      name  = "alertmanager.config.receivers[1].sns_configs[0].topic_arn"
+      value = data.terraform_remote_state.platform.outputs.alerts_topic_arn
+    }]
   }
   # place of this repository in each Application: next to a chart, or alone
   observability_git_source = {

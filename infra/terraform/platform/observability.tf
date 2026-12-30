@@ -1,9 +1,13 @@
 # Logs (Loki) and traces (Tempo) of the cluster: one bucket and one role each (CYBER-632).
 # They belong to the session: `session.sh down` deletes them with their content.
+# At the end: the role of Alertmanager, which sends the alerts by e-mail.
 
 locals {
   # Name = Kubernetes service account of the chart in the namespace `observability`
   observability_stores = toset(["loki", "tempo"])
+
+  # permanent topic of infra/terraform/bootstrap/alerts.tf. Without it the session still starts, but sends no e-mail.
+  alerts_topic_arn = "arn:${data.aws_partition.current.partition}:sns:${var.region}:${data.aws_caller_identity.current.account_id}:${var.project}-alerts"
 }
 
 resource "aws_s3_bucket" "observability" {
@@ -127,4 +131,49 @@ resource "aws_eks_pod_identity_association" "observability" {
   service_account = each.key
   role_arn        = aws_iam_role.observability[each.key].arn
   depends_on      = [aws_iam_role_policy.observability]
+}
+
+# ---------------------------------------------------------------- role of Alertmanager
+
+resource "aws_iam_role" "alertmanager" {
+  name        = "${var.project}-alertmanager"
+  description = "Alertmanager: publishes to the alerts topic, no static AWS keys"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "pods.eks.amazonaws.com" }
+      Action    = ["sts:AssumeRole", "sts:TagSession"]
+      Condition = {
+        StringEquals = {
+          "aws:SourceAccount"                         = data.aws_caller_identity.current.account_id
+          "aws:RequestTag/eks-cluster-name"           = var.project
+          "aws:RequestTag/kubernetes-namespace"       = "observability"
+          "aws:RequestTag/kubernetes-service-account" = "kps-alertmanager"
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "alertmanager" {
+  name = "publish-alerts-only"
+  role = aws_iam_role.alertmanager.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "PublishTheAlerts"
+      Effect   = "Allow"
+      Action   = ["sns:Publish"]
+      Resource = [local.alerts_topic_arn]
+    }]
+  })
+}
+
+resource "aws_eks_pod_identity_association" "alertmanager" {
+  cluster_name    = module.eks.cluster_name
+  namespace       = "observability"
+  service_account = "kps-alertmanager"
+  role_arn        = aws_iam_role.alertmanager.arn
+  depends_on      = [aws_iam_role_policy.alertmanager]
 }
