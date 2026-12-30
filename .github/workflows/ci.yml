@@ -1,4 +1,4 @@
-name: ci-dev
+name: ci
 
 on:
   push:
@@ -151,11 +151,11 @@ jobs:
           {
             echo "frontend:"
             echo "  - 'frontend/**'"
-            echo "  - '.github/workflows/ci-dev.yml'"
+            echo "  - '.github/workflows/ci.yml'"
             echo "backend_any:"
             echo "  - 'backend/**'"
             echo "  - 'Dockerfile'"
-            echo "  - '.github/workflows/ci-dev.yml'"
+            echo "  - '.github/workflows/ci.yml'"
           } > "$f"
           while read -r s; do
             {
@@ -164,7 +164,7 @@ jobs:
               echo "  - 'backend/$SHARED_MODULE/**'"
               echo "  - 'backend/pom.xml'"
               echo "  - 'Dockerfile'"
-              echo "  - '.github/workflows/ci-dev.yml'"
+              echo "  - '.github/workflows/ci.yml'"
             } >> "$f"
           done < <(jq -r '.[]' <<<"$SERVICES_JSON")
           cat "$f"

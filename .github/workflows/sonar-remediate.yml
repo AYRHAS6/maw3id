@@ -2,7 +2,7 @@ name: sonar-remediate
 
 on:
   workflow_run:
-    workflows: ["ci-dev"]
+    workflows: ["ci"]
     types: [completed]
     branches:
       - feature1
@@ -16,7 +16,7 @@ jobs:
   dispatch-copilot:
     name: Trigger Copilot SAST Remediation
     runs-on: ubuntu-22.04
-    # Only run when ci-dev finishes on a human branch (never recurse on copilot/* branches)
+    # Only run when ci finishes on a human branch (never recurse on copilot/* branches)
     if: >-
       github.event.workflow_run.conclusion != 'cancelled' &&
       !startsWith(github.event.workflow_run.head_branch, 'copilot/')

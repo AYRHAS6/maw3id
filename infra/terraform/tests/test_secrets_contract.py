@@ -64,7 +64,7 @@ class ManifestContract(unittest.TestCase):
 
     def test_ci_builds_the_frontend_with_the_production_addresses(self):
         config = next(x for x in self.docs if x.get("kind") == "ConfigMap" and x["metadata"]["name"] == "tiko-config")
-        workflow = yaml.safe_load((ROOT / ".github/workflows/ci-dev.yml").read_text(encoding="utf-8"))
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
         builds = [s["with"] for s in workflow["jobs"]["frontend"]["steps"] if s.get("with", {}).get("file") == "frontend/Dockerfile"]
         self.assertEqual(len(builds), 2)
         for build in builds:

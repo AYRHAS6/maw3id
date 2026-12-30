@@ -73,10 +73,10 @@ grep -ralE 'Authorization: Bearer [A-Za-z0-9._~+/-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.
 
 ## Images in ECR and GitOps pull requests (CYBER-629)
 
-`.github/workflows/images-ecr.yml` runs after each successful `ci-dev` run on `develop` (push or manual run):
+`.github/workflows/cd.yml` runs after each successful `ci` run on `develop` (push or manual run):
 
 1. For each image of the prod overlay, it looks for `ghcr.io/<owner>/safeops:<image>-<commit>`. An image that
-   `ci-dev` did not build for this commit is skipped.
+   `ci` did not build for this commit is skipped.
 2. It copies the image unchanged into the permanent ECR repository `tiko/<image>`, tag `<commit>` (40 characters).
    Same manifest and digest: the image deployed is the one Trivy scanned. ECR tags are immutable, so an image already
    there is left as it is.
@@ -88,8 +88,8 @@ The registry address contains the account id: the workflow masks it in the logs 
 adds it (`infra/terraform/gitops/applications.tf`). `config-service` and `eureka-server` have no Deployment in the
 overlay, so they are not copied.
 
-To fill ECR the first time, run `ci-dev` manually on `develop` with every service and the frontend; `images-ecr` then
-follows. To promote a commit again, run `images-ecr` manually with its full commit id.
+To fill ECR the first time, run `ci` manually on `develop` with every service and the frontend; `cd` then
+follows. To promote a commit again, run `cd` manually with its full commit id.
 
 Needed:
 

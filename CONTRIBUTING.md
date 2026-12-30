@@ -57,7 +57,7 @@ Small commits that each do one thing. No generated files (`target/`, `node_modul
 - **Review**: the owner of each changed folder approves (see
   [.github/CODEOWNERS](.github/CODEOWNERS)). A folder without an owner needs one approval from
   any other team member. You do not approve your own PR.
-- **CI must be green** (`ci-dev`: gitleaks, Trivy, SonarCloud Quality Gate, builds).
+- **CI must be green** (`ci`: gitleaks, Trivy, SonarCloud Quality Gate, builds).
 - Keep a PR focused: one ticket, ideally under 400 changed lines.
 - Squash or rebase merge, then delete the branch.
 
