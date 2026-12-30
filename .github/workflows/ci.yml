@@ -542,10 +542,11 @@ jobs:
         with:
           context: frontend
           file: frontend/Dockerfile
-          # compiled into the JavaScript: the public addresses of the prod overlay (TIKO_AUTH_ORIGIN, TIKO_PORTAL_HOST)
+          # compiled into the JavaScript: the public addresses of the prod overlay (TIKO_AUTH_ORIGIN, TIKO_PORTAL_HOST, TIKO_APP_HOST)
           build-args: |
             VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.maw3id.lat' }}
             VITE_PORTAL_HOST=${{ vars.VITE_PORTAL_HOST || 'maw3id.lat' }}
+            VITE_APP_HOST=${{ vars.VITE_APP_HOST || 'app.maw3id.lat' }}
           push: false
           load: true
           tags: scan-target:frontend
@@ -575,10 +576,11 @@ jobs:
         with:
           context: frontend
           file: frontend/Dockerfile
-          # compiled into the JavaScript: the public addresses of the prod overlay (TIKO_AUTH_ORIGIN, TIKO_PORTAL_HOST)
+          # compiled into the JavaScript: the public addresses of the prod overlay (TIKO_AUTH_ORIGIN, TIKO_PORTAL_HOST, TIKO_APP_HOST)
           build-args: |
             VITE_KEYCLOAK_URL=${{ vars.VITE_KEYCLOAK_URL || 'https://auth.maw3id.lat' }}
             VITE_PORTAL_HOST=${{ vars.VITE_PORTAL_HOST || 'maw3id.lat' }}
+            VITE_APP_HOST=${{ vars.VITE_APP_HOST || 'app.maw3id.lat' }}
           push: true
           tags: ghcr.io/${{ steps.lower.outputs.owner }}/safeops:frontend-${{ github.sha }}
           labels: |

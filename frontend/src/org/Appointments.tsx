@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'wouter';
 import { CalendarDays, Check, Download, X } from 'lucide-react';
 import { api, type Appointment, type AppointmentStatus } from '../api';
 import { formatDate, formatTime, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
-import { Button, ErrorNote, LockedBadge, Pill, downloadText, lowestPlanWith, type Tone } from '../shared/ui';
+import { Button, CustomerLink, ErrorNote, LockedBadge, Pill, downloadText, lowestPlanWith, type Tone } from '../shared/ui';
 import { PageTools, hasModule, useOrg } from './OrgSpace';
 
 const FILTERS = ['ALL', 'BOOKED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'] as const;
@@ -83,7 +82,7 @@ export function AppointmentsPage() {
             <p>{selected.reason} · {selected.queueName}</p>
             <div className="drawer-fact"><CalendarDays size={16} /> {formatDate(selected.startsAt)} · {formatTime(selected.startsAt)}</div>
             <div className="drawer-fact">{selected.email}</div>
-            {arrived?.appointment === selected.id && <Link className="btn-light" href={'/ticket/' + arrived.ticket}>Voir le ticket enregistré</Link>}
+            {arrived?.appointment === selected.id && <CustomerLink className="btn-light" path={'/ticket/' + arrived.ticket} publicUrl={workspace?.publicUrl}>Voir le ticket enregistré</CustomerLink>}
             {canExport && selected.status === 'BOOKED' && !session.user.readOnly && arrived?.appointment !== selected.id &&
               <Button kind="light" disabled={arrivalBusy} onClick={async () => {
                 setArrivalBusy(true);

@@ -76,7 +76,7 @@ export type WorkspaceAddress = { handle: string; url: string | null };
 export const workspaceAddress = () => http<WorkspaceAddress>('GET', '/api/platform/workspace/address');
 export const saveWorkspaceAddress = (handle: string) => http<WorkspaceAddress>('PUT', '/api/platform/workspace/address', { handle });
 export const publicWorkspace = (slug: string) =>
-  http<Omit<WorkspaceSettings, 'tenantSlug'>>('GET', '/api/public/organizations/' + encodeURIComponent(slug), undefined, publicRequest);
+  http<Omit<WorkspaceSettings, 'tenantSlug' | 'publicUrl'>>('GET', '/api/public/organizations/' + encodeURIComponent(slug), undefined, publicRequest);
 export const publicWorkspaceQueues = (slug: string) =>
   http<{ code: string; name: string; open: boolean; appointmentEnabled?: boolean }[]>('GET',
     '/api/public/organizations/' + encodeURIComponent(slug) + '/queues', undefined, publicRequest);
@@ -143,7 +143,7 @@ export const organizationAgents = () => http<WorkspaceAgent[]>('GET', resourcesP
 export const assignOrganizationAgent = (id: string, data: AgentAssignments) =>
   http<WorkspaceAgent>('PUT', resourcesPath + '/agents/' + id + '/assignments', data);
 export const workspace = () => http<WorkspaceSettings>('GET', '/api/platform/workspace');
-export const saveWorkspace = (input: Omit<WorkspaceSettings, "tenantSlug">) => http<WorkspaceSettings>('PUT', '/api/platform/workspace', input);
+export const saveWorkspace = (input: Omit<WorkspaceSettings, 'tenantSlug' | 'publicUrl'>) => http<WorkspaceSettings>('PUT', '/api/platform/workspace', input);
 export const sites = () => http<Site[]>('GET', '/api/platform/sites');
 export type WeeklyHours = { dayOfWeek: number; opensAt: string; closesAt: string };
 export const siteHours = (siteId: string) => http<WeeklyHours[]>('GET', '/api/site-hours/' + encodeURIComponent(siteId));

@@ -2,11 +2,17 @@ package ma.ensa.platformservice.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** platform.* settings. */
+/**
+ * platform.* settings.
+ *
+ * @param publicUrl the portal: presentation and signup
+ * @param appUrl    the staff space, when it has its own address (the portal otherwise)
+ */
 @ConfigurationProperties(prefix = "platform")
-public record PlatformProperties(Keycloak keycloak, String publicUrl, Email email, Payments payments, Billing billing) {
+public record PlatformProperties(Keycloak keycloak, String publicUrl, String appUrl, Email email, Payments payments, Billing billing) {
 
     public PlatformProperties {
+        appUrl = appUrl == null || appUrl.isBlank() ? publicUrl : appUrl.strip();
         payments = payments == null ? new Payments("auto", null, null) : payments;
         billing = billing == null ? new Billing(2, 2, 90, "") : billing;
     }

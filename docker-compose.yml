@@ -142,6 +142,7 @@ services:
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       # links in the e-mails point to the web app served by the frontend container
       PLATFORM_PUBLIC_URL: ${TIKO_PORTAL_ORIGIN:-http://localhost:${FRONTEND_PORT}}
+      PLATFORM_APP_URL: ${TIKO_APP_ORIGIN:-}
       SPRING_CONFIG_IMPORT: optional:file:/bootstrap/platform.properties
       # payments: Stripe TEST mode when STRIPE_SECRET_KEY is set (from .env, never committed), else the fake provider;
       # the webhook secret is optional (without it the platform asks Stripe when the customer comes back)
@@ -367,6 +368,7 @@ services:
     environment:
       TIKO_TENANT_DOMAIN: ${TIKO_TENANT_DOMAIN:-}
       TIKO_PORTAL_HOST: ${TIKO_PORTAL_HOST:-localhost}
+      TIKO_APP_HOST: ${TIKO_APP_HOST:-}
       TICKET_SERVICE_URL: http://ticket-service:8089
       NOTIFICATION_SERVICE_URL: http://notification-service:8090
       ONBOARDING_SERVICE_URL: http://onboarding-service:8091
@@ -417,6 +419,7 @@ services:
         VITE_KEYCLOAK_REALM: tiko
         VITE_KEYCLOAK_CLIENT_ID: frontend
         VITE_PORTAL_HOST: ${TIKO_PORTAL_HOST:-localhost}
+        VITE_APP_HOST: ${TIKO_APP_HOST:-}
     ports:
       - "127.0.0.1:${FRONTEND_PORT}:8080"
     tmpfs:

@@ -11,7 +11,9 @@ ARG VITE_KEYCLOAK_REALM=tiko
 ARG VITE_KEYCLOAK_CLIENT_ID=frontend
 # Host name of the portal: every other address belongs to an organization
 ARG VITE_PORTAL_HOST=localhost
-ENV VITE_PORTAL_HOST=$VITE_PORTAL_HOST
+# Host name of the staff space (app.maw3id.lat). Empty: the portal serves the staff pages too
+ARG VITE_APP_HOST=
+ENV VITE_PORTAL_HOST=$VITE_PORTAL_HOST VITE_APP_HOST=$VITE_APP_HOST
 ENV VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL VITE_KEYCLOAK_REALM=$VITE_KEYCLOAK_REALM VITE_KEYCLOAK_CLIENT_ID=$VITE_KEYCLOAK_CLIENT_ID
 RUN npm run typecheck && npm run test && npm run build
 

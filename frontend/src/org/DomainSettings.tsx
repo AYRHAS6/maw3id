@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
-import { ErrorNote } from '../shared/ui';
+import { CustomerLink, ErrorNote } from '../shared/ui';
 import { useApi } from '../shared/use-api';
 
 const labels: Record<string,string> = { NONE: 'Aucun', PENDING: 'En attente du DNS', VERIFIED: 'DNS vérifié · activation HTTPS en attente', ACTIVE: 'Actif' };
@@ -27,7 +27,7 @@ function AddressSettings() {
   </form>;
 }
 
-export function DomainSettings({ slug }: { slug: string }) {
+export function DomainSettings({ slug, publicUrl }: { slug: string; publicUrl?: string | null }) {
   const state = useApi(api.tenantDomain, []);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<unknown>(null);
@@ -40,7 +40,7 @@ export function DomainSettings({ slug }: { slug: string }) {
   return <section className="booking-form">
     <h2>Adresse publique</h2>
     <AddressSettings />
-    <a href={'/o/'+encodeURIComponent(slug)}>Page publique de l’organisation</a>
+    <CustomerLink path={'/o/'+encodeURIComponent(slug)} publicUrl={publicUrl}>Page publique de l’organisation</CustomerLink>
     {state.data && <p role="status">{labels[state.data.state]}</p>}
     <ErrorNote error={error ?? state.error} />
     <form className="booking-form" onSubmit={event => {

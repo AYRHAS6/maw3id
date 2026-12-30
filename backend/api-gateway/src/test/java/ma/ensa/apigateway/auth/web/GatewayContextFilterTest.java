@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -44,6 +45,10 @@ class GatewayContextFilterTest {
     final TokenAuthenticator tokens = mock(TokenAuthenticator.class);
     final AtomicReference<String> askedOrganization = new AtomicReference<>();
     boolean platformDown;
+    /** The addresses, as in production when set (TIKO_TENANT_DOMAIN and TIKO_PORTAL_HOST, TIKO_APP_HOST). */
+    String tenantDomain = "";
+    String appHost = "";
+    String host = "localhost";
     /** The citizen's enrolment with the organization (citizen_membership, read on every request). */
     boolean enrolled = true;
     final CallerContextResolver platform = new CallerContextResolver() {
@@ -54,6 +59,11 @@ class GatewayContextFilterTest {
             }
             askedOrganization.set(organization);
             return FROM_PLATFORM;
+        }
+
+        @Override
+        public String tenantForHost(String host) {
+            return "cabinet-amal.maw3id.lat".equals(host) ? "org-a" : null;
         }
 
         @Override
@@ -68,7 +78,11 @@ class GatewayContextFilterTest {
     JwtAuthenticationFilter filter() {
         JwtProperties properties = new JwtProperties("tiko", null, Set.of(), null, null, null, null, null,
                 List.of("/api/platform/signup", "/api/platform/signup/**"));
-        return new JwtAuthenticationFilter(tokens, platform, signer, properties);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(tokens, platform, signer, properties);
+        ReflectionTestUtils.setField(filter, "tenantDomain", tenantDomain);
+        ReflectionTestUtils.setField(filter, "portalHost", tenantDomain.isEmpty() ? "localhost" : tenantDomain);
+        ReflectionTestUtils.setField(filter, "appHost", appHost);
+        return filter;
     }
 
     record Forwarded(int status, String body, HttpServletRequest downstream) {
@@ -76,6 +90,7 @@ class GatewayContextFilterTest {
 
     Forwarded call(String method, String path, String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+        request.setServerName(host);
         if (token != null) {
             request.addHeader("Authorization", "Bearer " + token);
         }
@@ -85,7 +100,7 @@ class GatewayContextFilterTest {
         request.addHeader("X-Auth-Site-Ids", "site-b1");
         request.addHeader("X-Auth-Signature", "made-up");
         request.addHeader("X-Auth-Timestamp", "1");
-        request.addHeader("X-Tiko-Organization", path.startsWith("/api/citizen/") ? "d2df915e-c0b7-4d3b-904b-ee868d18ba63" : "org-a");
+        request.addHeader("X-Tiko-Organization", path.startsWith("/api/citizen/") && tenantDomain.isEmpty() ? "d2df915e-c0b7-4d3b-904b-ee868d18ba63" : "org-a");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<HttpServletRequest> downstream = new AtomicReference<>();
         filter().doFilter(request, response, new MockFilterChain() {
@@ -118,6 +133,39 @@ class GatewayContextFilterTest {
         // the same headers are worthless on another endpoint or method
         assertThatThrownBy(() -> signer.verify(downstream::getHeader, "DELETE", "/api/queues/7")).isInstanceOf(ContextSigner.InvalidContextException.class);
         assertThatThrownBy(() -> signer.verify(downstream::getHeader, "PUT", "/api/queues/8")).isInstanceOf(ContextSigner.InvalidContextException.class);
+    }
+
+    private int statusAt(String address, String path) throws Exception {
+        host = address;
+        return call("GET", path, "good").status();
+    }
+
+    @Test
+    void eachSpaceOnlyServesItsOwnApi() throws Exception {
+        when(tokens.authenticate("good")).thenReturn(USER);
+        tenantDomain = "maw3id.lat";
+        appHost = "app.maw3id.lat";
+
+        assertThat(statusAt("app.maw3id.lat", "/api/queues")).as("staff at the staff address").isEqualTo(200);
+        assertThat(askedOrganization.get()).as("the staff address stands for no organization").isEqualTo("org-a");
+        assertThat(statusAt("APP.maw3id.lat", "/api/platform/access")).isEqualTo(200);
+        assertThat(statusAt("maw3id.lat", "/api/platform/workspace")).as("end of the signup").isEqualTo(200);
+        assertThat(statusAt("cabinet-amal.maw3id.lat", "/api/citizen/me")).as("customer").isEqualTo(200);
+
+        assertThat(statusAt("cabinet-amal.maw3id.lat", "/api/queues")).as("no staff API for customers").isEqualTo(404);
+        assertThat(statusAt("cabinet-amal.maw3id.lat", "/api/platform/access")).isEqualTo(404);
+        assertThat(statusAt("app.maw3id.lat", "/api/citizen/me")).as("no customer API for the staff").isEqualTo(404);
+        assertThat(statusAt("maw3id.lat", "/api/citizen/me")).isEqualTo(404);
+        assertThat(statusAt("other.maw3id.lat", "/api/citizen/me")).as("unknown organization").isEqualTo(404);
+    }
+
+    @Test
+    void withoutAStaffAddressNothingChanges() throws Exception {
+        when(tokens.authenticate("good")).thenReturn(USER);
+        tenantDomain = "maw3id.lat";
+        assertThat(statusAt("maw3id.lat", "/api/queues")).isEqualTo(200);
+        assertThat(statusAt("cabinet-amal.maw3id.lat", "/api/queues")).isEqualTo(200);
+        assertThat(statusAt("app.maw3id.lat", "/api/queues")).as("an address like any other").isEqualTo(404);
     }
 
     @Test

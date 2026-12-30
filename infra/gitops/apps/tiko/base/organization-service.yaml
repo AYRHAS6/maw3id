@@ -94,6 +94,8 @@ spec:
               valueFrom: {secretKeyRef: {name: tiko-secrets, key: PLATFORM_CLIENT_SECRET}}
             - name: PLATFORM_PUBLIC_URL
               valueFrom: {configMapKeyRef: {name: tiko-config, key: TIKO_PORTAL_ORIGIN}}
+            - name: PLATFORM_APP_URL
+              valueFrom: {configMapKeyRef: {name: tiko-config, key: TIKO_APP_ORIGIN}}
             - name: PLATFORM_PAYMENTS_PROVIDER
               valueFrom: {configMapKeyRef: {name: tiko-config, key: PLATFORM_PAYMENTS_PROVIDER}}
             - name: STRIPE_SECRET_KEY

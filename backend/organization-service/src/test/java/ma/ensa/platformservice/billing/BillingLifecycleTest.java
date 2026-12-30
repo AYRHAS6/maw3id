@@ -222,7 +222,7 @@ class BillingLifecycleTest extends PlatformIntegrationTest {
         // Tiko's zone is a fixed UTC+0: 23:30 UTC on November 30 is still November 30, 00:30 is December 1
         PlatformTestConfiguration.CLOCK.set(java.time.Instant.parse("2026-11-30T23:30:00Z"));
         BillingCalendar calendar = new BillingCalendar(PlatformTestConfiguration.CLOCK,
-                new ma.ensa.platformservice.config.PlatformProperties(null, "", null, null, null));
+                new ma.ensa.platformservice.config.PlatformProperties(null, "", null, null, null, null));
         assertThat(calendar.today()).isEqualTo(LocalDate.parse("2026-11-30"));
         PlatformTestConfiguration.CLOCK.set(java.time.Instant.parse("2026-12-01T00:30:00Z"));
         assertThat(calendar.today()).isEqualTo(LocalDate.parse("2026-12-01"));

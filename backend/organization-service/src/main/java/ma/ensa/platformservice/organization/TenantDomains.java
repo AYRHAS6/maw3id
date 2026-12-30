@@ -73,6 +73,10 @@ class TenantDomains {
         return publicAddress(jdbc.sql("SELECT handle FROM organization WHERE id=?").param(organization).query(String.class).single()).url();
     }
 
+    String publicUrl(String handle) {
+        return publicAddress(handle).url();
+    }
+
     private PublicAddress publicAddress(String handle) {
         if (domain.isBlank()) return new PublicAddress(handle, null);
         return new PublicAddress(handle, scheme + "://" + handle + "." + domain + (port.isBlank() ? "" : ":" + port));

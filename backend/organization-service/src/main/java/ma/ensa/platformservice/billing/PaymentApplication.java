@@ -82,7 +82,7 @@ public class PaymentApplication {
                 """).param(id).query(String.class).optional().ifPresent(recipient ->
                 email.send(id,recipient,"Votre espace Tiko est ouvert",
                         "Connectez-vous avec l’adresse vérifiée lors de l’inscription pour configurer votre organisation.\n\n"
-                        + configuration.publicUrl() + "/access"));
+                        + configuration.appUrl() + "/access"));
         return null;
         });
     }

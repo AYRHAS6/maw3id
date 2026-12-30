@@ -5,10 +5,12 @@ metadata:
   name: tiko-config
   namespace: tiko
 data:
-  # Public application addresses
+  # Public application addresses: the portal for visitors, app.* for the staff
   TIKO_PORTAL_HOST: "maw3id.lat"
   TIKO_PORTAL_ORIGIN: "https://maw3id.lat"
-  TIKO_FRONTEND_ORIGINS: "https://maw3id.lat"
+  TIKO_APP_HOST: "app.maw3id.lat"
+  TIKO_APP_ORIGIN: "https://app.maw3id.lat"
+  TIKO_FRONTEND_ORIGINS: "https://maw3id.lat,https://app.maw3id.lat"
 
   # Multi-tenant domains
   TIKO_TENANT_DOMAIN: "maw3id.lat"

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { api, ApiError } from '../api';
-import { login, registerCitizen, resumeDestination, startAuth, switchAccount, switchingAccount } from '../auth';
+import { login, logout, registerCitizen, resumeDestination, startAuth, switchAccount, switchingAccount } from '../auth';
 import { Landing } from '../landing/Landing';
+import { StaffLogin } from './StaffLogin';
 import { PublicWorkspacePage } from '../customer/PublicWorkspace';
-import { onPortal } from '../customer/tenant-host';
+import { currentSpace } from '../spaces';
 import { useApi } from '../shared/use-api';
 import { ErrorNote } from '../shared/ui';
 import { useT } from '../i18n';
@@ -12,9 +13,16 @@ import { useT } from '../i18n';
 function destination(role: string) { return role === 'AGENT' ? '/app/station' : '/app/operations'; }
 
 export function HostHome() {
+  const space = currentSpace();
+  if (space === 'staff') return <StaffLogin />;
+  if (space === 'site') return <Landing />;
+  return <OrganizationHome portal={space === 'all'} />;
+}
+
+function OrganizationHome({ portal }: { portal: boolean }) {
   const resolved = useApi(api.tenantAtHost, []);
   if (resolved.data) return <PublicWorkspacePage slug={resolved.data.slug} />;
-  if (onPortal()) return <Landing />;
+  if (portal) return <Landing />;
   // an organization's address: never the Tiko home page, even when the organization cannot be served
   if (resolved.loading) return <main className="soft-card book-card"><p role="status">Recherche de l’organisation…</p></main>;
   return <main className="soft-card book-card" data-testid="organization-unavailable">
@@ -28,12 +36,14 @@ export function AuthReturn() {
   const [, go] = useLocation();
   useEffect(() => {
     let current = true;
+    // a customer who loses the way back stays at the organization's address
+    const home = currentSpace() === 'organization' ? '/citizen' : '/access';
     void startAuth().then(authenticated => {
       if (!current) return;
       // signed out to change accounts: straight to the sign-in form, then back where the person was
       const switching = authenticated ? null : switchingAccount();
-      if (switching) return (switching === 'create' ? registerCitizen : login)(resumeDestination());
-      go(authenticated ? resumeDestination() : '/access', { replace: true });
+      if (switching) return (switching === 'create' ? registerCitizen : login)(resumeDestination(home));
+      go(authenticated ? resumeDestination(home) : home, { replace: true });
     });
     return () => { current = false; };
   }, [go]);
@@ -45,15 +55,16 @@ export function AccessPage() {
   const [, go] = useLocation();
   const only = access.data?.length === 1 ? access.data[0] : undefined;
   const none = access.data?.length === 0;
+  const staffOnly = currentSpace() === 'staff';
   useEffect(() => {
     if (only) {
       sessionStorage.setItem('tiko.staff-tenant', only.organizationId);
       go(destination(only.role), { replace: true });
-    } else if (none) {
+    } else if (none && !staffOnly) {
       // no staff role: a citizen, whose space is at the organization's address
       go('/citizen', { replace: true });
     }
-  }, [only, none, go]);
+  }, [only, none, staffOnly, go]);
   const choose = (id: string, role: string) => {
     sessionStorage.setItem('tiko.staff-tenant', id);
     go(destination(role));
@@ -66,7 +77,10 @@ export function AccessPage() {
       : <ErrorNote error={access.error} />}
     {access.data && access.data.length > 1 && access.data.map(item => <button className="btn-light" key={item.organizationId}
       onClick={() => choose(item.organizationId, item.role)}>{item.name} · {item.role === 'AGENT' ? 'Mon poste' : 'Administration'}</button>)}
-
+    {none && staffOnly && <div data-testid="no-staff-access">
+      <p>Ce compte n’est rattaché à aucune équipe. Votre espace client se trouve à l’adresse de votre organisation.</p>
+      <button className="btn-light" onClick={logout}>Se déconnecter</button>
+    </div>}
   </main>;
 }
 

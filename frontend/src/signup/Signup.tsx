@@ -16,7 +16,9 @@ import { serverChanged } from '../http';
 import { VocabularyProvider, formatDay, translate, useT, type TKey } from '../i18n';
 import { PlanCard } from '../landing/Landing';
 import { useApi } from '../shared/use-api';
+import { SpaceLink } from '../shared/SpaceLink';
 import { Brand, ErrorNote, Pill, planName } from '../shared/ui';
+import { addressElsewhere } from '../spaces';
 
 const STEPS = ['type', 'plan', 'account', 'verify', 'payment', 'activating', 'onboarding'] as const;
 type Step = (typeof STEPS)[number];
@@ -315,6 +317,9 @@ function ActivatingStep({ draft }: { draft: SignupDraft }) {
 
 // ---------------------------------------------------------------- 7. onboarding wizard (signed in)
 
+// the staff address does not see this one's session storage: there, /access picks the organization again
+const STAFF_HOME = addressElsewhere('/access') ? '/access' : '/app/dashboard';
+
 function OnboardingStep({ draft }: { draft: SignupDraft }) {
   const t = useT();
   const signedIn = useApi(() => accessToken().then(token => token !== null), []);
@@ -358,7 +363,7 @@ function OnboardingStep({ draft }: { draft: SignupDraft }) {
         <span className="signup-icon ok"><Check size={26} /></span>
         <StepHead step="onboarding" title={t('signup.onboarding.doneTitle')} text={t('signup.onboarding.doneText')} />
         {done.invited && <p className="status-banner amber" data-testid="invited">{t('org.team.invited', { email: done.invited.email })} <b className="temporary-password">{done.invited.temporaryPassword}</b></p>}
-        <Link href="/app/dashboard" className="btn-dark" data-testid="signup-open-space">{t('signup.onboarding.open')} <ArrowRight size={15} /></Link>
+        <SpaceLink href={STAFF_HOME} className="btn-dark" data-testid="signup-open-space">{t('signup.onboarding.open')} <ArrowRight size={15} /></SpaceLink>
       </div>
     );
   }
@@ -367,7 +372,7 @@ function OnboardingStep({ draft }: { draft: SignupDraft }) {
   if (progress.data.step === 3 && !busy) {
     return <div className="soft-card signup-center">
       <StepHead step="onboarding" title={t('signup.onboarding.already')} />
-      <Link href="/app/dashboard" className="btn-dark">{t('signup.onboarding.open')} <ArrowRight size={15} /></Link>
+      <SpaceLink href={STAFF_HOME} className="btn-dark">{t('signup.onboarding.open')} <ArrowRight size={15} /></SpaceLink>
     </div>;
   }
   const currentPart = Math.min(2, Math.max(part, progress.data.step));

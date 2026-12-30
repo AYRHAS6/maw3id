@@ -54,7 +54,7 @@ class StaffInvitations {
                 """).params(Tokens.hash(token),organization,recipient,input.name().strip(),input.role()).update();
         email.send(organization,recipient,"Votre invitation à rejoindre Tiko",
                 "Connectez-vous avec cette adresse pour accepter votre invitation. Ce lien expire dans 48 heures.\n\n"
-                + properties.publicUrl() + "/join?token=" + token);
+                + properties.appUrl() + "/join?token=" + token);
     }
 
     record Acceptance(String token) {}

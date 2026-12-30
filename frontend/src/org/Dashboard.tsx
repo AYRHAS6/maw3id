@@ -1,9 +1,8 @@
-import { Link } from 'wouter';
 import { ArrowRight, CalendarDays, CheckCircle2, List, Users } from 'lucide-react';
 import { api } from '../api';
 import { useT } from '../i18n';
 import { useApi } from '../shared/use-api';
-import { ErrorNote, QueueQrCode, StatTile } from '../shared/ui';
+import { CustomerLink, ErrorNote, QueueQrCode, StatTile } from '../shared/ui';
 import { useOrg } from './OrgSpace';
 
 export function DashboardPage() {
@@ -34,14 +33,14 @@ export function DashboardPage() {
       <section className="soft-card links-card">
         <div className="counter-section-head"><div><div className="label">{t('org.dashboard.linksEyebrow')}</div><h2>{t('org.dashboard.linksTitle')}</h2></div></div>
         <p className="muted">{t('org.dashboard.linksText')}</p>
-        {workspace && <Link href={'/o/' + workspace.tenantSlug} className="btn-light">{t('org.workspace.publicLink')}</Link>}
+        {workspace && <CustomerLink path={'/o/' + workspace.tenantSlug} publicUrl={workspace.publicUrl} className="btn-light">{t('org.workspace.publicLink')}</CustomerLink>}
         <div className="public-links">
           {(queues.data ?? []).some(q => !q.publicCode) && <p className="muted small-print" data-testid="public-links-later">{t('org.dashboard.linksLater')}</p>}
           {(queues.data ?? []).filter(q => q.publicCode).map(q => (
             <div className="public-link-row" key={q.id}>
-              <QueueQrCode code={q.publicCode} size={88} />
+              <QueueQrCode code={q.publicCode} publicUrl={workspace?.publicUrl} size={88} />
               <span><b>{q.name}</b><small>/queue/{q.publicCode}</small></span>
-              <Link href={`/queue/${q.publicCode}`} className="text-link">{t('org.dashboard.openPublic')} <ArrowRight size={14} /></Link>
+              <CustomerLink path={`/queue/${q.publicCode}`} publicUrl={workspace?.publicUrl} className="text-link">{t('org.dashboard.openPublic')} <ArrowRight size={14} /></CustomerLink>
             </div>
           ))}
         </div>

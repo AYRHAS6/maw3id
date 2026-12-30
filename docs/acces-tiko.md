@@ -4,7 +4,7 @@ Depuis la racine du dépôt, renseigner le fichier .env à partir de .env.exampl
 
 ## Configuration
 
-- `TIKO_PORTAL_ORIGIN` définit l’origine des liens d’invitation et de paiement. `TIKO_PORTAL_HOST` désigne le portail commun (personnel). `TIKO_TENANT_DOMAIN` active les adresses d’organisation `<identifiant>.<domaine>` (par exemple `fit.tiko.ma`, en local `fit.localhost:3000`). `TIKO_TENANT_SCHEME` et `TIKO_TENANT_PORT` donnent le schéma et le port vus par le navigateur (`http` et `3000` en local, `https` sans port en production). L’adresse technique `org-<uuid>.<domaine>` et l’URL locale `/o/org-<uuid>` restent utilisables.
+- `TIKO_PORTAL_ORIGIN` et `TIKO_PORTAL_HOST` désignent le portail (présentation et inscription). `TIKO_APP_ORIGIN` et `TIKO_APP_HOST` donnent au personnel sa propre adresse ; vides, le portail sert aussi le personnel. `TIKO_TENANT_DOMAIN` active les adresses d’organisation `<identifiant>.<domaine>` (par exemple `fit.tiko.ma`, en local `fit.localhost:3000`). `TIKO_TENANT_SCHEME` et `TIKO_TENANT_PORT` donnent le schéma et le port vus par le navigateur (`http` et `3000` en local, `https` sans port en production). L’adresse technique `org-<uuid>.<domaine>` et l’URL locale `/o/org-<uuid>` restent utilisables.
 - `TIKO_AUTH_ORIGIN` désigne l’origine Keycloak. `TIKO_FRONTEND_ORIGINS` liste les origines explicitement autorisées. Le callback OIDC autorisé est `/auth/return` sur chacune de ces origines.
 - `TIKO_SMTP_HOST`, `TIKO_SMTP_PORT`, `TIKO_SMTP_USER`, `TIKO_SMTP_PASSWORD`, `TIKO_SMTP_AUTH`, `TIKO_SMTP_STARTTLS` et `TIKO_MAIL_FROM` configurent Keycloak et l’expéditeur Tiko. En local : `TIKO_SMTP_HOST=mailpit`, `TIKO_SMTP_PORT=1025`, `TIKO_SMTP_AUTH=false`, `TIKO_SMTP_STARTTLS=false` ; Mailpit garde les messages sans les relayer, boîte consultable sur http://localhost:8025 (`MAILPIT_UI_PORT`). En production, régler SPF, DKIM et DMARC auprès du fournisseur. SMTP indique l’acceptation par le serveur, sans garantir la réception finale.
 - Pour un domaine personnalisé, publier le TXT affiché. Après vérification du DNS, le domaine reste en attente. Le contrôleur edge doit vérifier le routage, le certificat et l’origine OIDC, puis notifier `POST /internal/tenant/domain-activated` avec un contexte de service signé `tenant-edge`. Le reverse proxy doit préserver le Host original. Le DNS, les certificats et l’intégration du contrôleur edge restent externes.
@@ -32,6 +32,19 @@ Le registre reste dans Organization Service. Onboarding Service reçoit la deman
 `python scripts/e2e/scenario.py` (Python 3 + `requests`) rejoue, contre la pile Docker Compose en marche, le parcours complet : deux organisations A et B (inscription, e-mail simulé, paiement factice), configuration de A par son administrateur (prestation de 15 min, horaires, deux guichets, invitation et affectation d’un agent, couleur et logo, reprise de l’assistant), inscription d’un citoyen chez A, réservation, absence de ticket avant l’arrivée, check-in avec le QR d’entrée (deux check-in simultanés puis un troisième : un seul ticket), appel, début et fin par l’agent, affectation suivante, pause, expiration d’un appel, flux SSE citoyen et agent, puis cloisonnement A/B pour le même citoyen et pour l’administrateur de B.
 
 La connexion passe par le vrai formulaire Keycloak (Authorization Code + PKCE sur le client `frontend`). Les identités agent et citoyen sont créées dans le realm avec un e-mail vérifié (kcadm). Un citoyen supplémentaire s’inscrit lui-même depuis l’adresse de l’organisation : formulaire « Créer mon compte », e-mail de vérification lu dans Mailpit, choix du mot de passe, puis adhésion. Le scénario vérifie aussi que l’invitation et les avis arrivent au serveur SMTP et que les avis portent le nom de l’organisation. Les comptes générés, suffixés par un identifiant d’exécution, sont écrits dans `.env.e2e-accounts.json` (ignoré par git) pour une vérification manuelle dans le navigateur. Le code de sortie vaut 0 uniquement si toutes les vérifications passent.
+
+## Une adresse par espace
+
+| Adresse | Pour qui | Contenu |
+|---|---|---|
+| `maw3id.lat` | visiteurs | présentation, inscription (jusqu’à la configuration de l’espace) |
+| `app.maw3id.lat` | administrateurs et agents | connexion unique, écrans selon le rôle, console de la plateforme |
+| `<identifiant>.maw3id.lat` | clients d’une organisation | prestations, réservation, « Mes rendez-vous » |
+
+- La séparation s’active avec `TIKO_APP_HOST` (passerelle, et `VITE_APP_HOST` à la construction du frontend), `TIKO_APP_ORIGIN` (liens d’invitation, d’accès et de paiement du personnel) et l’ajout de cette origine à `TIKO_FRONTEND_ORIGINS`.
+- **Frontend** (`src/spaces.ts`) : une page du personnel ou d’inscription ouverte à une autre adresse est renvoyée à la sienne ; une page client ouverte sur le portail ou chez le personnel invite à ouvrir l’adresse de l’organisation. Les QR codes et liens publics affichés au personnel portent l’adresse de l’organisation (`publicUrl` de `GET /api/platform/workspace`).
+- **Passerelle** (`JwtAuthenticationFilter`) : avec un jeton, l’API client (`/api/citizen/**`) ne répond qu’à l’adresse d’une organisation, et l’API du personnel que sur `app` et sur le portail (fin de l’inscription) ; ailleurs, 404. Les rôles restent vérifiés à chaque appel.
+- Test navigateur, API simulée : `npx playwright test tests/spaces.spec.ts` dans `frontend`.
 
 ## Adresse de l’organisation, domaines et rôles dans Keycloak
 

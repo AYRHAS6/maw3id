@@ -189,6 +189,11 @@ class PaymentProviderTest {
         assertThat(checkout.redirectUrl()).isEqualTo("http://app.test/billing/checkout/fake?session=" + checkout.providerRef()
                 + "&next=http%3A%2F%2Fapp.test%2Fbilling%2Freturn&back=http%3A%2F%2Fapp.test%2Fapp%2Fplan");
 
+        // a payment started in the staff space stays there: the page only follows its own origin
+        var fromStaff = fake.startCheckout(new CheckoutRequest(UUID.randomUUID(), UUID.randomUUID(), "Tiko PRO", null, "MAD",
+                "https://app.maw3id.test/app/plan?return=payment", "https://app.maw3id.test/app/plan"));
+        assertThat(fromStaff.redirectUrl()).startsWith("https://app.maw3id.test/billing/checkout/fake?session=");
+
         UUID payment = UUID.randomUUID();
         var event = fake.completedEvent(checkout.providerRef(), payment);
         ProviderEvent read = fake.verify(event.body(), event.signature());
