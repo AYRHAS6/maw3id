@@ -7,7 +7,8 @@ Jira: CYBER-632 (this folder: metrics, logs, traces, alerts, dashboards), CYBER-
 
 Status: connected to AWS, not deployed yet: `session.sh up` installs it. The 9 services and RabbitMQ expose their
 metrics (checked on EKS on 2026-12-30). Traces are on in the prod overlay
-(`OTEL_SDK_DISABLED: "false"`).
+(`OTEL_SDK_DISABLED: "false"`). They come from the OpenTelemetry agent of the images: `Dockerfile` (ci) and
+`backend/*/Dockerfile` (docker compose).
 
 ## What runs here (namespace `observability`)
 

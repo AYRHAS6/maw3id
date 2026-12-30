@@ -18,6 +18,9 @@ defaultRules:
     kubeSchedulerAlerting: false
     kubeSchedulerRecording: false
     kubeProxy: false
+  disabled:
+    # 2 nodes for a demonstration: they cannot replace each other, so this alert would always fire
+    KubeCPUOvercommit: true
 
 kubeEtcd:
   enabled: false
