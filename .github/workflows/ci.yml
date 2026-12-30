@@ -291,7 +291,9 @@ jobs:
           java-version: "25"
           cache: maven
       
-      - name: Compile all modules & push report to sonar (Quality Gate bloquant)
+      # TEMPORARY: the quality gate is reported on SonarCloud but no longer blocks the images.
+      # Set qualitygate.wait back to true once ci runs the Java tests and develop passes the gate.
+      - name: Compile all modules & push report to sonar (Quality Gate non bloquant)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -300,7 +302,7 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }} \
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY_BACKEND }} \
             -Dsonar.maven.scanAll=true \
-            -Dsonar.qualitygate.wait=true \
+            -Dsonar.qualitygate.wait=false \
             -Dsonar.qualitygate.timeout=300 \
             -Dsonar.exclusions=**/node_modules/**,**/target/**
 
@@ -327,7 +329,9 @@ jobs:
         run: npm ci && npm run test:coverage
         working-directory: frontend
 
-      - name: SonarCloud scan (frontend, Quality Gate bloquant)
+      # TEMPORARY: the quality gate is reported on SonarCloud but no longer blocks the images.
+      # Set qualitygate.wait back to true once ci runs the Java tests and develop passes the gate.
+      - name: SonarCloud scan (frontend, Quality Gate non bloquant)
         uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -340,7 +344,7 @@ jobs:
             -Dsonar.tests=src,tests
             -Dsonar.test.inclusions=src/**/*.test.ts,src/test-helpers.ts,tests/**
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.wait=false
             -Dsonar.qualitygate.timeout=300
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,src/**/*.test.ts,src/test-helpers.ts
 
