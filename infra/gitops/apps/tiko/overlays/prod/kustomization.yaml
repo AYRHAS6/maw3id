@@ -54,31 +54,31 @@ patches:
 # the Argo CD Application adds it (infra/terraform/gitops/applications.tf).
 images:
   - name: tiko/api-gateway
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/appointment-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/organization-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/queue-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/ticket-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/user-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/estimation-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/notification-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/onboarding-service
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
 
   - name: tiko/frontend
-    newTag: 418dab8390bf04287e25f804dc9fe0dff31e69d5
+    newTag: 809bc962a1ad23ee8e11d5c043bbb291b0b447f8
