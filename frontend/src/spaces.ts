@@ -49,12 +49,6 @@ export function addressElsewhere(path: string, at: Address = window.location, ho
   return null;
 }
 
-/** The presentation site's home page, from any space. */
-export function siteHome(at: Address = window.location, hosts: Hosts = configured): string {
-  const signup = addressElsewhere('/signup', at, hosts);
-  return signup ? signup.replace(/\/signup$/, '/') : '/';
-}
-
 /**
  * Where an organization's customers open `path`: its own address. The staff space has no customer
  * page, so null there until the organization's address is known (never a link that cannot work).

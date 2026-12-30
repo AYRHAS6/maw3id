@@ -7,6 +7,7 @@
  * before login, customer pages) never talk to it.
  */
 import Keycloak from 'keycloak-js';
+import { currentSpace } from './spaces';
 
 const keycloak = new Keycloak({
   url: import.meta.env.VITE_KEYCLOAK_URL ?? 'http://localhost:8080',
@@ -53,8 +54,14 @@ function internalRedirect(path: string) {
 }
 
 export function login(path: string) {
-  // no check-sso round trip first: the user asked to sign in, go straight to the sign-in page
-  void init(undefined).then(() => keycloak.login({ redirectUri: internalRedirect(path) }));
+  // no check-sso round trip first: the user asked to sign in, go straight to the sign-in page. One may
+  // already be running (sign-in page): it may never answer, so the button waits two seconds at most
+  void Promise.race([init(undefined), new Promise(resolve => setTimeout(resolve, 2000))]).then(async () => {
+    const redirectUri = internalRedirect(path);
+    // staff: the form takes the place of the sign-in page, so that the back arrow does not find it later
+    if (currentSpace() === 'staff') window.location.replace(await keycloak.createLoginUrl({ redirectUri }));
+    else await keycloak.login({ redirectUri });
+  });
 }
 
 /**
