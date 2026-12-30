@@ -5,17 +5,21 @@
  * The Vite server of playwright.config.ts is built for site.localhost and app.localhost; the API
  * is simulated here. Skipped with BASE_URL: a running stack has its own addresses.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 
 test.skip(!!process.env.BASE_URL, 'needs the addresses of the Vite server started by the test');
-test.use({ launchOptions: { args: ['--host-resolver-rules=MAP *.localhost 127.0.0.1'] } });
+test.use({ launchOptions: { args: [
+  '--host-resolver-rules=MAP *.localhost 127.0.0.1',
+  // the simulated Keycloak is not on this computer for Chrome, which would refuse its way back here
+  '--disable-features=LocalNetworkAccessChecks',
+] } });
 
 const SITE = 'http://site.localhost:4173';
 const STAFF = 'http://app.localhost:4173';
 const CABINET = 'http://cabinet-amal.localhost:4173';
 const ID = 'f93bd7d9-892e-401a-a0e3-72b15aa03c62';
 
-async function api(page: Page) {
+async function api(page: BrowserContext) {
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url());
     const answer = url.pathname === '/api/public/tenant'
@@ -27,14 +31,23 @@ async function api(page: Page) {
   });
 }
 
-test.beforeEach(({ page }) => api(page));
+test.beforeEach(({ context }) => api(context));
 
 test('the site presents Tiko and sends the staff to their own address', async ({ page }) => {
   await page.goto(SITE + '/');
   await expect(page.getByRole('link', { name: 'Créer votre espace' }).first()).toBeVisible();
+  const opened = page.waitForEvent('popup');
   await page.getByRole('link', { name: 'Connexion' }).first().click();
-  await expect(page).toHaveURL(STAFF + '/login');
-  await expect(page.getByTestId('button-login')).toBeVisible();
+  const staff = await opened;
+  await expect(staff).toHaveURL(STAFF + '/login');
+  await expect(staff.getByTestId('button-login')).toBeVisible();
+  // its own tab: no history that leads back to the site, and no link either
+  expect(await staff.evaluate(() => window.opener)).toBeNull();
+  await expect(staff.locator('a[href*="site.localhost"], a[href="/signup"]')).toHaveCount(0);
+  await staff.locator('h2').click();
+  await staff.evaluate(() => history.back());
+  await staff.waitForTimeout(500);
+  await expect(staff).toHaveURL(STAFF + '/login');
 });
 
 test('the staff address opens the sign-in, and the signup goes back to the site', async ({ page }) => {
@@ -58,4 +71,96 @@ test('customers stay at the address of their organization', async ({ page }) => 
     await page.goto(origin + '/citizen');
     await expect(page.getByTestId('customer-address-needed')).toBeVisible();
   }
+});
+
+/** A Keycloak that signs in anyone who presses its button, and remembers it until the sign-out. */
+async function keycloak(context: BrowserContext) {
+  const state = { signedIn: false, forms: 0, silent: true };
+  const nonces = new Map<string, string>();
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const html = (body: string) => ({ contentType: 'text/html', headers: { 'Cache-Control': 'no-store' }, body: '<!doctype html><body>' + body });
+  await context.route('http://localhost:8080/**', route => {
+    const url = new URL(route.request().url());
+    const page = url.pathname.split('/protocol/openid-connect/')[1] ?? '';
+    const cors = { 'Access-Control-Allow-Origin': STAFF, 'Access-Control-Allow-Credentials': 'true' };
+    if (page.startsWith('3p-cookies')) return route.fulfill(html('<script>parent.postMessage("supported", "*")</script>'));
+    if (page === 'logout') {
+      state.signedIn = false;
+      return route.fulfill(html(`<script>location.replace(${JSON.stringify(url.searchParams.get('post_logout_redirect_uri'))})</script>`));
+    }
+    if (page === 'token') {
+      const nonce = nonces.get(new URLSearchParams(route.request().postData() ?? '').get('code') ?? '');
+      const now = Math.floor(Date.now() / 1000);
+      const token = [part({ alg: 'none' }), part({ sub: 'u', sid: 's', nonce, iat: now, exp: now + 3600 }), 'x'].join('.');
+      return route.fulfill({ headers: cors, json: { access_token: token, id_token: token, refresh_token: token, expires_in: 3600 } });
+    }
+    if (!state.silent && url.searchParams.get('prompt') === 'none') return route.fulfill(html(''));
+    const code = 'code-' + nonces.size;
+    nonces.set(code, url.searchParams.get('nonce') ?? '');
+    const answer = (result: string) => `${url.searchParams.get('redirect_uri')}#state=${url.searchParams.get('state')}&${result}`;
+    if (url.searchParams.has('signed')) state.signedIn = true;
+    if (state.signedIn) return route.fulfill(html(`<script>location.replace(${JSON.stringify(answer('code=' + code))})</script>`));
+    if (url.searchParams.get('prompt') === 'none') return route.fulfill(html(`<script>location.replace(${JSON.stringify(answer('error=login_required'))})</script>`));
+    state.forms++;
+    url.searchParams.set('signed', '1');
+    return route.fulfill(html(`<a id="sign-in" href="${url.href.replaceAll('&', '&amp;')}">Sign in</a>`));
+  });
+  await context.route('**/api/platform/access', route => state.signedIn
+    ? route.fulfill({ json: [{ organizationId: ID, name: 'Cabinet Amal', role: 'AGENT' }] })
+    : route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED' } }));
+  return state;
+}
+
+test('once signed in, only signing out leads back to the sign-in page', async ({ page, context }) => {
+  const session = await keycloak(context);
+  // the worst case: the staff address typed in a tab that showed the site
+  await page.goto(SITE + '/');
+  await page.goto(STAFF + '/login');
+  await page.getByTestId('button-login').click();
+  await page.locator('#sign-in').click();
+  await expect(page).toHaveURL(STAFF + '/app/station');
+  expect(session.forms).toBe(1);
+
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => history.back());
+    await page.waitForTimeout(400);
+    await expect(page).toHaveURL(STAFF + '/app/station');
+  }
+  // skipping the entry (no click yet in the page): Keycloak answers with the open session
+  await page.evaluate(() => history.go(-2));
+  await expect(page).toHaveURL(STAFF + '/app/station');
+  expect(session.forms).toBe(1);
+  // typed again: still the space
+  for (const path of ['/', '/login']) {
+    await page.goto(STAFF + path);
+    await expect(page).toHaveURL(STAFF + '/app/station');
+  }
+
+  session.signedIn = false; // what the sign-out does at Keycloak
+  await page.goto(STAFF + '/');
+  await expect(page.getByTestId('button-login')).toBeVisible();
+  await page.locator('h2').click();
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId('button-login'), 'the closed space does not come back').toBeVisible();
+});
+
+test('the arrows still work between the pages of the staff space', async ({ page, context }) => {
+  await keycloak(context);
+  await page.goto(STAFF + '/login');
+  await page.evaluate(() => history.pushState(null, '', '/access'));
+  await page.evaluate(() => history.back());
+  await expect(page).toHaveURL(STAFF + '/login');
+  await page.reload();
+  await page.evaluate(() => history.back());
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(STAFF + '/login');
+});
+
+test('the sign-in button works even when the open session cannot be checked', async ({ page, context }) => {
+  (await keycloak(context)).silent = false;
+  await page.goto(STAFF + '/login');
+  await page.getByTestId('button-login').click();
+  await expect(page.locator('#sign-in')).toBeVisible();
 });

@@ -44,7 +44,8 @@ La connexion passe par le vrai formulaire Keycloak (Authorization Code + PKCE su
 - La séparation s’active avec `TIKO_APP_HOST` (passerelle, et `VITE_APP_HOST` à la construction du frontend), `TIKO_APP_ORIGIN` (liens d’invitation, d’accès et de paiement du personnel) et l’ajout de cette origine à `TIKO_FRONTEND_ORIGINS`.
 - **Frontend** (`src/spaces.ts`) : une page du personnel ou d’inscription ouverte à une autre adresse est renvoyée à la sienne ; une page client ouverte sur le portail ou chez le personnel invite à ouvrir l’adresse de l’organisation. Les QR codes et liens publics affichés au personnel portent l’adresse de l’organisation (`publicUrl` de `GET /api/platform/workspace`).
 - **Passerelle** (`JwtAuthenticationFilter`) : avec un jeton, l’API client (`/api/citizen/**`) ne répond qu’à l’adresse d’une organisation, et l’API du personnel que sur `app` et sur le portail (fin de l’inscription) ; ailleurs, 404. Les rôles restent vérifiés à chaque appel.
-- Test navigateur, API simulée : `npx playwright test tests/spaces.spec.ts` dans `frontend`.
+- **Flèches du navigateur** (`src/shared/stay-inside.ts`) : un lien vers une autre adresse ouvre un nouvel onglet ; sur `app`, la flèche retour ne quitte pas l’espace et la page de connexion renvoie à l’espace tant que la session est ouverte. Un site ne peut pas désactiver les flèches : le navigateur ignore ce blocage tant que la personne n’a pas cliqué une fois dans la page.
+- Test navigateur, API et Keycloak simulés : `npx playwright test tests/spaces.spec.ts` dans `frontend`.
 
 ## Adresse de l’organisation, domaines et rôles dans Keycloak
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressElsewhere, customerAddress, isCustomerPage, siteHome, spaceOf } from './spaces';
+import { addressElsewhere, customerAddress, isCustomerPage, spaceOf } from './spaces';
 
 const hosts = { portal: 'maw3id.lat', app: 'app.maw3id.lat' };
 const at = (hostname: string, port = '') => ({ protocol: 'https:', hostname, port, origin: `https://${hostname}${port ? ':' + port : ''}` });
@@ -42,10 +42,6 @@ describe('addressElsewhere', () => {
     expect(addressElsewhere('/login', at('site.localhost', '3000'), { portal: 'site.localhost', app: 'app.localhost' })).toBe('https://app.localhost:3000/login');
     expect(addressElsewhere('//evil.test/app', at('maw3id.lat'), hosts)).toBeNull();
     expect(addressElsewhere('/apparent', at('maw3id.lat'), hosts)).toBeNull();
-  });
-  it('finds the site home page from the staff space', () => {
-    expect(siteHome(at('app.maw3id.lat'), hosts)).toBe('https://maw3id.lat/');
-    expect(siteHome(at('maw3id.lat'), hosts)).toBe('/');
   });
 });
 
