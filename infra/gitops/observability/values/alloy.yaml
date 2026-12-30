@@ -124,8 +124,7 @@ alloy:
           url = "http://loki.observability.svc:3100/loki/api/v1/push"
         }
         external_labels = {
-          // REPLACE_ME: environment name (dev, staging, prod).
-          cluster = "REPLACE_ME-cluster",
+          cluster = "tiko",
         }
       }
 

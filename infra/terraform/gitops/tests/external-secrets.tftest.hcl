@@ -11,7 +11,10 @@ mock_provider "helm" {}
 
 override_data {
   target = data.terraform_remote_state.platform
-  values = { outputs = { cluster_name = "tiko" } }
+  values = { outputs = {
+    cluster_name          = "tiko"
+    observability_buckets = { loki = "tiko-loki-111122223333", tempo = "tiko-tempo-111122223333" }
+  } }
 }
 
 run "eso_bootstrap_uses_the_pod_identity_service_account" {

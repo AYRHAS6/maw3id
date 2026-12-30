@@ -10,7 +10,7 @@ metadata:
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  # REPLACE_ME: switch to a dedicated "observability" AppProject once infra/gitops/platform defines it.
+  # to do: a dedicated "observability" AppProject
   project: default
   source:
     repoURL: https://github.com/AYRHAS6/maw3id.git

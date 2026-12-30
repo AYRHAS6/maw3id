@@ -14,6 +14,7 @@ Status: applied, tested and destroyed on AWS on 2026-12-12 (`docs/couts.md`). Ne
 - 2 nodes in the private subnets. Every new EBS volume of the Region is encrypted, those of the pods included.
 - Add-ons: VPC CNI (applies the NetworkPolicies), CoreDNS, kube-proxy, Pod Identity agent, EBS driver with a
   default StorageClass (RabbitMQ volume).
+- Loki and Tempo (CYBER-632): one private bucket and one role each, deleted with the session.
 
 ## Differences with the Jira tasks
 

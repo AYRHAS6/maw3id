@@ -1,0 +1,12 @@
+# Story CYBER-632
+# Read by the Argo CD Application "observability" (infra/terraform/gitops/applications.tf), which creates the
+# Applications below in the order of their sync waves and gives Loki and Tempo the name of their bucket.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - observability-secrets.yaml
+  - kube-prometheus-stack.yaml
+  - loki.yaml
+  - tempo.yaml
+  - observability-config.yaml
+  - alloy.yaml

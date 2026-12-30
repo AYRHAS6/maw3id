@@ -8,6 +8,11 @@ output "node_security_group_id" {
   value       = module.eks.node_security_group_id
 }
 
+output "observability_buckets" {
+  description = "Buckets of Loki and Tempo, given to their charts by the gitops root"
+  value       = { for name, bucket in aws_s3_bucket.observability : name => bucket.bucket }
+}
+
 output "kubeconfig_command" {
   description = "Command that gives kubectl access to the cluster"
   value       = "aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.region}"

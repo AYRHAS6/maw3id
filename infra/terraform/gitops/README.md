@@ -15,6 +15,9 @@ Status: written, not applied yet. Needs the platform root.
   address of the ECR registry to the images, because it contains the account id: it reads the `tiko/*` repositories
   of `bootstrap` in the account. The tags stay in Git, updated by pull requests.
 
+- The application `observability` (CYBER-632): it creates the six Applications of `infra/gitops/observability/argocd` and
+  gives Loki and Tempo the name of their bucket, which contains the account id.
+
 Argo CD reads the default branch. To deploy another one: `terraform apply -var repository_revision=<branch>`.
 
 Before Tiko can start, it needs:
@@ -25,8 +28,7 @@ Before Tiko can start, it needs:
   `tiko/production/ses` (CYBER-626);
 - the edge root, to be reachable from the internet.
 
-The other `Application` objects (observability, security) are not applied here: replace their placeholders first, then
-for example `kubectl apply -f infra/gitops/observability/argocd/`.
+The `Application` objects of `infra/gitops/security` are not applied here: replace their placeholders first.
 
 ## Run it
 
