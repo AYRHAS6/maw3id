@@ -5,10 +5,15 @@ on:
     branches:
       - main
       - develop
+    # the versions merged from the GitOps pull request: no code changes
+    paths-ignore:
+      - infra/gitops/apps/tiko/overlays/prod/kustomization.yaml
   pull_request:
     branches:
       - main
       - develop
+    paths-ignore:
+      - infra/gitops/apps/tiko/overlays/prod/kustomization.yaml
   workflow_dispatch:
     inputs:
       services:

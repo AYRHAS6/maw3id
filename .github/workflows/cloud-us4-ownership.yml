@@ -2,8 +2,13 @@ name: CLOUD-US4 persistent ownership
 on:
   pull_request:
     branches: [develop, feature1, main]
+    # the versions merged from the GitOps pull request: no code changes
+    paths-ignore:
+      - infra/gitops/apps/tiko/overlays/prod/kustomization.yaml
   push:
     branches: [develop, feature1, main]
+    paths-ignore:
+      - infra/gitops/apps/tiko/overlays/prod/kustomization.yaml
 permissions:
   contents: read
 jobs:
