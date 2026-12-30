@@ -5,7 +5,9 @@ Cluster observability for Tiko on EKS, deployed by Argo CD (automated sync, prun
 
 Jira: CYBER-632 (this folder: metrics, logs, traces, alerts, dashboards), CYBER-633 (Falco, Falcosidekick, Wazuh agents: not started)
 
-Status: written, not deployed. The services do not expose metrics or traces yet (see "Contract").
+Status: connected to AWS, not deployed yet: `session.sh up` installs it. The 9 services and RabbitMQ expose their
+metrics (checked on EKS on 2026-12-30). Traces are on in the prod overlay
+(`OTEL_SDK_DISABLED: "false"`).
 
 ## What runs here (namespace `observability`)
 
@@ -22,16 +24,16 @@ services ─ OTLP :4317/:4318 ─► Alloy ─► Tempo ─► S3          (trac
                                     └─► Prometheus OTLP      (metrics, optional)
 Prometheus ─ scrape /actuator/prometheus (port "management") ─► 9 services, RabbitMQ
 Tempo metrics-generator ─ remote write ─► Prometheus          (service graph)
-Grafana ─► Prometheus, Loki, Tempo        Alertmanager ─► receiver "null" (to configure)
+Grafana ─► Prometheus, Loki, Tempo        Alertmanager ─► SNS ─► e-mail (warning, critical)
 ```
 
 ## Layout
 
 | Path | Content |
 |---|---|
-| `argocd/` | One Argo CD Application per component. Pick them up from the app-of-apps in `infra/gitops/platform`. |
+| `argocd/` | One Argo CD Application per component, created by the Application `observability` (`infra/terraform/gitops/applications.tf`) |
 | `values/` | Helm values, one file per chart |
-| `manifests/secrets/` | `ExternalSecret` for the Grafana admin (wave -1) |
+| `manifests/secrets/` | Grafana admin password, generated in the cluster (wave -1) |
 | `manifests/config/` | 10 ServiceMonitors (9 services + RabbitMQ), the `PrometheusRule` with 5 alerts, 10 dashboards (wave 1) |
 
 Sync order (sync waves, effective under an app-of-apps):
@@ -48,7 +50,11 @@ kubectl -n observability port-forward svc/kps-alertmanager 9093:9093   # http://
 kubectl -n observability port-forward svc/kps-prometheus 9090:9090     # http://localhost:9090
 ```
 
-Grafana login: the `grafana-admin` Secret, synced by External Secrets from AWS Secrets Manager.
+Grafana login: user `admin`. External Secrets generates a new password for each session, in the `grafana-admin` Secret:
+
+```sh
+kubectl -n observability get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
+```
 
 ## Alerts (`manifests/config/prometheusrule-tiko.yaml`)
 
@@ -70,34 +76,33 @@ The default kube-prometheus-stack dashboards are also loaded.
 
 ## Contract with the apps (`infra/gitops/apps`, services in `backend/`)
 
-Until these are done, the ServiceMonitor targets are DOWN and the service dashboards are empty. This is expected.
+Done.
 
 | Who | What |
 |---|---|
 | Each Service in namespace `tiko` | label `app.kubernetes.io/name: <service>` and a port **named `management`** |
 | Each pod | same label `app.kubernetes.io/name` (Alloy uses it as the `app` log label) |
 | Each Spring Boot service | `micrometer-registry-prometheus`; `management.server.port=<management port>`; `management.endpoints.web.exposure.include=health,prometheus`; `management.metrics.distribution.percentiles-histogram.http.server.requests=true` (p95 alert) |
-| Tracing (optional, later) | OTLP export to `http://alloy.observability.svc:4318` (HTTP) or `:4317` (gRPC); JSON logs with `trace_id` / `span_id` fields |
+| Tracing | OTLP export to `http://alloy.observability.svc:4318` (HTTP) or `:4317` (gRPC); JSON logs with `trace_id` / `span_id` fields |
 | RabbitMQ | Service `rabbitmq` in `tiko`, label `app.kubernetes.io/name: rabbitmq`, port named `prometheus` (15692) |
 
 Services covered: api-gateway, appointment-service, estimation-service, notification-service, onboarding-service,
 organization-service, queue-service, ticket-service, user-service.
 
-## Placeholders to replace (no secret in Git)
+## AWS side
 
-`grep -rn REPLACE_ME infra/gitops/observability`
+| What | Where |
+|---|---|
+| Buckets `tiko-loki-<account id>` and `tiko-tempo-<account id>`, deleted with the session | `infra/terraform/platform/observability.tf` |
+| One role per bucket, given to the service accounts `loki` and `tempo` by EKS Pod Identity | same |
+| Topic `tiko-alerts` and its e-mail subscriptions (the addresses of the budget alerts), permanent | `infra/terraform/bootstrap/alerts.tf` |
+| Role of Alertmanager: publish to this topic, nothing else | `infra/terraform/platform/observability.tf` |
+| Names of the buckets and of the topic given to the charts (the account id stays out of Git) | `infra/terraform/gitops/applications.tf` |
+| Volumes: StorageClass `ebs-csi-default-sc` (gp3), created by the EBS CSI add-on | `infra/terraform/platform/eks.tf` |
 
-| Placeholder | Where | Comes from |
-|---|---|---|
-| S3 buckets `REPLACE_ME-loki-*`, `REPLACE_ME-tempo` | `values/loki.yaml`, `values/tempo.yaml` | `infra/terraform` |
-| AWS region `REPLACE_ME-aws-region` | same | team decision |
-| IRSA role ARNs `arn:aws:iam::REPLACE_ME_ACCOUNT_ID:role/REPLACE_ME-*` | same | `infra/terraform/platform` (IAM roles for pods) |
-| `replace-me-cluster-secret-store`, `REPLACE_ME/observability/grafana-admin` | `manifests/secrets/externalsecret-grafana-admin.yaml` | `infra/gitops/platform` (External Secrets), Secrets Manager |
-| `REPLACE_ME-cluster` | `values/alloy.yaml` (log label) | environment name |
-| AppProject `default` | `argocd/*.yaml` | `infra/gitops/platform` |
-| StorageClass `gp3` | values | EBS CSI driver (`infra/gitops/platform`) |
+No e-mail before the bootstrap root is applied and each address has opened the confirmation link sent by AWS.
 
-IAM policy needed per role: `s3:ListBucket` on the bucket, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on its objects.
+Still to decide: a dedicated AppProject instead of `default`.
 
 ## Validate locally
 

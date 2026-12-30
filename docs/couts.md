@@ -26,6 +26,7 @@ en USD et hors taxes. Les crédits du Free Plan paient ces montants.
 | 3 clés KMS | 1 par mois | 0,004 |
 | Disque RDS, 20 Go gp3 | 0,12 par Go et par mois | 0,003 |
 | 5 secrets | 0,40 par mois | 0,003 |
+| Disques de l'observabilité, 70 Go gp3 | 0,0836 par Go et par mois | 0,008 |
 | Load balancer public | 0,02394 par heure | 0,024 |
 | WAF et ses 6 règles | 5, plus 1 par règle, par mois | 0,015 |
 | 2 adresses IPv4 publiques du load balancer | 0,005 par heure | 0,010 |
@@ -33,10 +34,10 @@ en USD et hors taxes. Les crédits du Free Plan paient ces montants.
 
 | Durée, création et destruction comprises | Coût |
 |---|---|
-| 3 heures | 1,31 |
-| 8 heures | 3,49 |
-| 24 heures (oubli d'une journée) | 10,48 |
-| 30 jours (oubli complet) | 314 |
+| 3 heures | 1,33 |
+| 8 heures | 3,56 |
+| 24 heures (oubli d'une journée) | 10,67 |
+| 30 jours (oubli complet) | 320 |
 
 S'y ajoutent les coûts d'usage, faibles pour une démonstration : 0,046 par Go sortant par la NAT, 0,54 par Go de
 logs EKS, 0,60 par million de requêtes du WAF, 0,0076 par unité de capacité et

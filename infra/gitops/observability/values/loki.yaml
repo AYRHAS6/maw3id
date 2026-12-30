@@ -22,14 +22,14 @@ loki:
   storage:
     type: s3
     bucketNames:
-      # REPLACE_ME: bucket created by infra/terraform (lower case, e.g. tiko-<env>-loki-chunks).
-      chunks: REPLACE_ME-loki-chunks
-      ruler: REPLACE_ME-loki-ruler
-      admin: REPLACE_ME-loki-admin
+      # The bucket of infra/terraform/platform/observability.tf. Its name contains the account id, which stays
+      # out of Git: infra/terraform/gitops replaces these values.
+      chunks: set-by-terraform
+      ruler: set-by-terraform
+      admin: set-by-terraform
     s3:
-      # REPLACE_ME: AWS region of the buckets, e.g. eu-west-3.
-      region: REPLACE_ME-aws-region
-      # No accessKeyId / secretAccessKey: credentials come from the IRSA role below.
+      region: eu-north-1
+      # No accessKeyId / secretAccessKey: credentials come from EKS Pod Identity (service account "loki").
   limits_config:
     retention_period: 744h
     max_query_lookback: 744h
@@ -43,16 +43,15 @@ loki:
 
 serviceAccount:
   create: true
-  annotations:
-    # REPLACE_ME: IAM role created by infra/terraform (S3 read/write on the Loki buckets only).
-    eks.amazonaws.com/role-arn: arn:aws:iam::REPLACE_ME_ACCOUNT_ID:role/REPLACE_ME-loki
+  # EKS Pod Identity gives the role to this exact name (infra/terraform/platform/observability.tf)
+  name: loki
 
 singleBinary:
   replicas: 1
   persistence:
     enabled: true
-    # REPLACE_ME if the EBS CSI StorageClass has another name.
-    storageClass: gp3
+    # created by the EBS CSI add-on, gp3 volumes
+    storageClass: ebs-csi-default-sc
     size: 10Gi
   resources:
     requests:

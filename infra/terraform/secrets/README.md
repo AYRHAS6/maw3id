@@ -61,9 +61,10 @@ ESO is a reader only: six exact secret ARNs, `GetSecretValue`/`DescribeSecret`, 
 contexts. Its temporary role is bound to the controller's cluster, namespace and
 service account. It has no permission to write/delete secrets or read the RDS master.
 
-The store is restricted to namespace `tiko`. The separate Grafana/Falco/Wazuh
+The store is restricted to namespace `tiko`. The separate Falco/Wazuh
 placeholder stores and credentials remain outside this application story; they
-must not point to this store without their own scope/permission review.
+must not point to this store without their own scope/permission review. The
+Grafana password does not use a store: it is generated in the cluster.
 
 References: [ESO AWS authentication](https://external-secrets.io/latest/provider/aws-access/),
 [EKS Pod Identity trust conditions](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html),

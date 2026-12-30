@@ -1,6 +1,6 @@
 # Story CYBER-632 - owner: Hiba
 # Argo CD Application: Helm chart kube-prometheus-stack 94.7.1, values from this repository.
-# Sync waves order Applications only when they are managed by a parent app-of-apps (infra/gitops/platform).
+# Sync waves order Applications only when they are managed by a parent app-of-apps (infra/terraform/gitops/applications.tf).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -11,7 +11,7 @@ metadata:
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  # REPLACE_ME: switch to a dedicated "observability" AppProject once infra/gitops/platform defines it.
+  # to do: a dedicated "observability" AppProject
   project: default
   sources:
     - repoURL: https://prometheus-community.github.io/helm-charts
