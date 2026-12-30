@@ -7,6 +7,7 @@ import { ArrowDown, ArrowRight, Bell, Building2, Check, Clock3, Landmark, QrCode
 import { OPTIONAL_MODULES, ORG_TYPES, api, type OrgType, type Plan } from '../api';
 import { VocabularyProvider, translate, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
+import { SpaceLink } from '../shared/SpaceLink';
 import { Brand, LockedBadge, lowestPlanWith, planName } from '../shared/ui';
 
 const TYPE_ICONS: Record<OrgType, LucideIcon> = { clinic: Stethoscope, agency: Building2, counter: Landmark };
@@ -30,7 +31,7 @@ function LandingContent() {
         </nav>
         <div className="landing-actions">
           <Link href="/citizen" className="nav-login">{t('customer.citizen.title')}</Link>
-          <Link href="/login" className="nav-login">{t('landing.nav.login')}</Link>
+          <SpaceLink href="/login" className="nav-login">{t('landing.nav.login')}</SpaceLink>
           <Link href="/signup" className="btn-dark nav-cta">{t('landing.nav.signup')} <ArrowRight size={15} /></Link>
         </div>
       </div>
@@ -109,7 +110,7 @@ function LandingContent() {
       <footer className="landing-footer wide-shell">
         <Brand />
         <span>{t('landing.footer')}</span>
-        <div><a href="#fonctionnalites">{t('landing.nav.features')}</a><a href="#offres">{t('landing.nav.plans')}</a><Link href="/login">{t('landing.nav.login')}</Link></div>
+        <div><a href="#fonctionnalites">{t('landing.nav.features')}</a><a href="#offres">{t('landing.nav.plans')}</a><SpaceLink href="/login">{t('landing.nav.login')}</SpaceLink></div>
       </footer>
     </main>
   );

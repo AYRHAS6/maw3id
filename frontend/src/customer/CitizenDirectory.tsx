@@ -16,6 +16,16 @@ export function CitizenNavigation({ current }: { current: 'services' | 'appointm
   </nav>;
 }
 
+/** Customer pages opened where no organization is served (the presentation site, the staff space). */
+export function CustomerAddressNeeded() {
+  return <CustomerShell demo={false}>
+    <section className="soft-card book-card" data-testid="customer-address-needed">
+      <h1>Mon espace</h1>
+      <p>Votre espace se trouve à l’adresse de votre organisation : ouvrez le lien ou le QR code qu’elle vous a communiqué.</p>
+    </section>
+  </CustomerShell>;
+}
+
 /**
  * The services of the organization whose address the citizen opened. There is no list of the
  * provider's organizations: a citizen reaches an organization by its own address (or its QR code).

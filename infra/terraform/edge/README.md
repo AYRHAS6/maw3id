@@ -12,7 +12,7 @@ bootstrap (so the domain must be bought).
 
 - Load balancer `tiko-public` in the public subnets. Port 80 only redirects to 443. Certificate issued by ACM in
   bootstrap, TLS 1.2 at least.
-- DNS records: `maw3id.lat` (portal) and `*.maw3id.lat` (`auth` for Keycloak, and every organization).
+- DNS records: `maw3id.lat` (portal) and `*.maw3id.lat` (`auth` for Keycloak, `app` for the staff, and every organization).
 - WAF `tiko-public`: AWS rules (bad addresses, known bad inputs, SQL injection, common attacks), 3,000 requests per
   5 minutes and per IP address, and the administration of Keycloak refused.
 - Logs of the blocked requests in `aws-waf-logs-tiko`, kept 7 days, without cookies nor tokens.

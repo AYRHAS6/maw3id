@@ -11,6 +11,7 @@ import { login, logout } from '../auth';
 import { VocabularyProvider, errorText, formatDay, formatToday, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { Brand, LockedBadge, lowestPlanWith, planName } from '../shared/ui';
+import { SpaceLink } from '../shared/SpaceLink';
 import { DashboardPage } from './Dashboard';
 import { AgentStationPage } from './AgentStation';
 import { AppointmentsPage } from './Appointments';
@@ -108,7 +109,7 @@ export function Screen({ eyebrowKey, titleKey, textKey, link, action }: { eyebro
         <div className="label">{t(eyebrowKey)}</div>
         <h1>{t(titleKey)}</h1>
         {textKey && <p className="muted">{t(textKey)}</p>}
-        {link && <Link href={link[0]} className="btn-dark">{t(link[1])}</Link>}
+        {link && <SpaceLink href={link[0]} className="btn-dark">{t(link[1])}</SpaceLink>}
         {action && <button className="btn-dark" onClick={action[1]} data-testid="screen-action">{t(action[0])}</button>}
       </section>
     </main>

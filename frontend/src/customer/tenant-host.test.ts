@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onPortal } from './tenant-host';
+import { onPortal } from '../spaces';
 
 describe('onPortal', () => {
   it('recognizes the portal on its public address', () => {

@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Activity, CircleHelp, Lock, X } from 'lucide-react';
 import type { ModuleCode, Plan, PlanCode } from '../api';
 import { errorText, useT, type TKey } from '../i18n';
+import { customerAddress } from '../spaces';
 
 export function Button({ children, onClick, kind = 'dark', className = '', type = 'button', disabled = false, testId }: {
   children: ReactNode; onClick?: () => void; kind?: 'dark' | 'light' | 'teal' | 'plain'; className?: string;
@@ -97,9 +98,16 @@ export function Modal({ eyebrow, title, onClose, onSubmit, submitLabel, busy, er
   );
 }
 
-export function QueueQrCode({ code, size = 88 }: { code: string; size?: number }) {
-  const url = new URL('/queue/' + encodeURIComponent(code), window.location.origin);
-  return <QRCodeSVG className="qr-box" value={url.href} size={size} marginSize={4} aria-hidden="true" />;
+/** publicUrl: the organization's own address, which the code opens wherever the staff screen is shown. */
+export function QueueQrCode({ code, publicUrl, size = 88 }: { code: string; publicUrl?: string | null; size?: number }) {
+  const url = customerAddress('/queue/' + encodeURIComponent(code), publicUrl);
+  return url && <QRCodeSVG className="qr-box" value={url} size={size} marginSize={4} aria-hidden="true" />;
+}
+
+/** From a staff screen to a customer page, at the organization's address. */
+export function CustomerLink({ path, publicUrl, className, children }: { path: string; publicUrl?: string | null; className?: string; children: ReactNode }) {
+  const url = customerAddress(path, publicUrl);
+  return url && <a href={url} target="_blank" rel="noreferrer" className={className}>{children}</a>;
 }
 
 export function downloadText(filename: string, text: string) {

@@ -19,8 +19,9 @@ import java.time.LocalTime;
 
 @Service
 public class WorkspaceSettings {
+    /** publicUrl: the organization's own address, where its customers go (null without a tenant domain). */
     public record View(String name, String logoUrl, String color, String contactEmail, String contactPhone,
-                       String address, String opensAt, String closesAt, String tenantSlug) {}
+                       String address, String opensAt, String closesAt, String tenantSlug, String publicUrl) {}
 
     public record Input(@NotBlank @Size(max = 120) String name,
                         @NotNull @Size(max = 600) String logoUrl,
@@ -32,9 +33,11 @@ public class WorkspaceSettings {
                         @NotNull @Pattern(regexp = "(?:[01][0-9]|2[0-3]):[0-5][0-9]") String closesAt) {}
 
     private final JdbcClient jdbc;
+    private final TenantDomains domains;
 
-    public WorkspaceSettings(JdbcClient jdbc) {
+    WorkspaceSettings(JdbcClient jdbc, TenantDomains domains) {
         this.jdbc = jdbc;
+        this.domains = domains;
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +72,7 @@ public class WorkspaceSettings {
         String sql = """
                 SELECT coalesce(workspace_name, name) AS display_name, workspace_logo_url, workspace_color,
                        workspace_contact_email, workspace_contact_phone, workspace_address,
-                       workspace_opens_at, workspace_closes_at
+                       workspace_opens_at, workspace_closes_at, handle
                 FROM organization WHERE id = ?::uuid
                 """;
         return jdbc.sql(lock ? sql + " FOR UPDATE" : sql).param(caller.organizationId())
@@ -77,7 +80,8 @@ public class WorkspaceSettings {
                         row.getString("workspace_color"), row.getString("workspace_contact_email"),
                         row.getString("workspace_contact_phone"), row.getString("workspace_address"),
                         row.getObject("workspace_opens_at", LocalTime.class).toString(),
-                        row.getObject("workspace_closes_at", LocalTime.class).toString(), "org-" + caller.organizationId()))
+                        row.getObject("workspace_closes_at", LocalTime.class).toString(), "org-" + caller.organizationId(),
+                        domains.publicUrl(row.getString("handle"))))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND"));
     }
 

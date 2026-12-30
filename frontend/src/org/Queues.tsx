@@ -4,7 +4,7 @@ import { Clock3, ExternalLink, List, Plus, Users } from 'lucide-react';
 import { api, type Queue, type QueueInput } from '../api';
 import { useT } from '../i18n';
 import { useApi } from '../shared/use-api';
-import { ConfirmDialog, ErrorNote, Modal, Pill, QueueQrCode } from '../shared/ui';
+import { ConfirmDialog, CustomerLink, ErrorNote, Modal, Pill, QueueQrCode } from '../shared/ui';
 import { PageTools, useOrg } from './OrgSpace';
 
 export function QueuesPage() {
@@ -40,11 +40,11 @@ export function QueuesPage() {
           const service = services.data?.find(row => row.queueCode === q.publicCode);
           return (
           <article className="queue-admin-card soft-card" key={q.id}>
-            <div className="queue-admin-head">{q.publicCode && <QueueQrCode code={q.publicCode} />}<Pill tone={q.open ? 'green' : 'amber'}>{t(q.open ? 'org.queues.open' : 'org.queues.closed')}</Pill></div>
+            <div className="queue-admin-head">{q.publicCode && <QueueQrCode code={q.publicCode} publicUrl={workspace?.publicUrl} />}<Pill tone={q.open ? 'green' : 'amber'}>{t(q.open ? 'org.queues.open' : 'org.queues.closed')}</Pill></div>
             <h2>{service?.name ?? q.name}</h2>
             <p>{t('org.queues.prefixLine', { prefix: service?.prefix ?? q.prefix })}</p>
             <div className="queue-admin-foot"><span><Users size={15} /> {t('org.queues.waiting', { n: q.waiting })}</span><span><Clock3 size={15} /> {t('common.minutes', { n: q.estimatedWaitMinutes })}</span></div>
-            {q.publicCode && <Link href={`/queue/${q.publicCode}`} className="text-link public-url"><ExternalLink size={14} /> /queue/{q.publicCode}</Link>}
+            {q.publicCode && <CustomerLink path={`/queue/${q.publicCode}`} publicUrl={workspace?.publicUrl} className="text-link public-url"><ExternalLink size={14} /> /queue/{q.publicCode}</CustomerLink>}
             <div className="drawer-actions">
               <button className="outline-action" onClick={() => api.setQueueOpen(q.id, !q.open).catch(setError)}>{t(q.open ? 'org.counter.queueClose' : 'org.counter.queueOpen')}</button>
               {service ? canConfigure && <Link className="text-link" href="/app/operations/services">{t('org.queues.configureServices')}</Link> :

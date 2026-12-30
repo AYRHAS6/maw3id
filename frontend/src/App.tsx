@@ -3,6 +3,7 @@ import './workspace.css';
 import './v2.css';
 import './organization-theme.css';
 import './operations.css';
+import { useEffect, type ReactNode } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
 import { Landing } from './landing/Landing';
 import { AccessPage, AuthReturn, JoinPage, HostHome } from './org/Access';
@@ -11,11 +12,12 @@ import { OrgSpace } from './org/OrgSpace';
 import { BookingPage, LiveArrivalPage, LiveManagePage, LiveQueuePage, LiveTicketPage, ManageAppointmentPage, PublicQueuePage, TicketPage } from './customer/CustomerPages';
 import { PublicWorkspacePage } from './customer/PublicWorkspace';
 import { CitizenBookingPage, CitizenPage, CitizenTicketArrivalPage } from './customer/CitizenPages';
-import { CitizenServicesPage, CitizenArrivalPage } from './customer/CitizenDirectory';
+import { CitizenServicesPage, CitizenArrivalPage, CustomerAddressNeeded } from './customer/CitizenDirectory';
 import { PlatformConsole } from './platform/PlatformConsole';
 import { ScenarioSwitcher } from './shared/ScenarioSwitcher';
 import { Signup } from './signup/Signup';
 import { FakeCheckout } from './billing/FakeCheckout';
+import { addressElsewhere, currentSpace, isCustomerPage } from './spaces';
 
 /**
  * Routes by area. Customer pages are public: reached by a QR code or a link, never by an account.
@@ -24,6 +26,7 @@ import { FakeCheckout } from './billing/FakeCheckout';
  *   /q/:code          queue (QR)       /q/:code/rdv         book by email
  *   /t/:id            ticket           /rdv/:token          manage an appointment
  *   /platform/:page   platform console (SUPER_ADMIN, SUPPORT)
+ * Each area opens at its own address (spaces.ts): SpaceGate sends a page to the one it belongs to.
  */
 const PROTOTYPE_PAGES = /^\/(q|t|rdv)(\/|$)/;
 
@@ -32,9 +35,20 @@ function PrototypePanel() {
   return PROTOTYPE_PAGES.test(location) ? <ScenarioSwitcher /> : null;
 }
 
+/** A page opened at another space's address: staff and signup pages move to theirs, customer pages have none here. */
+function SpaceGate({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const elsewhere = addressElsewhere(location + window.location.search + window.location.hash);
+  useEffect(() => { if (elsewhere) window.location.replace(elsewhere); }, [elsewhere]);
+  if (elsewhere) return null;
+  const space = currentSpace();
+  if ((space === 'site' || space === 'staff') && isCustomerPage(location)) return <CustomerAddressNeeded />;
+  return children;
+}
+
 export default function App() {
   return (
-    <>
+    <SpaceGate>
     <Switch>
       <Route path="/" component={HostHome} />
       <Route path="/auth/return" component={AuthReturn} />
@@ -65,10 +79,10 @@ export default function App() {
       <Route path="/billing/checkout/fake" component={FakeCheckout} />
       <Route path="/platform">{() => <PlatformConsole page="organizations" />}</Route>
       <Route path="/platform/:page">{params => <PlatformConsole page={params.page} />}</Route>
-      <Route><Landing /></Route>
+      <Route>{currentSpace() === 'staff' ? <StaffLogin /> : <Landing />}</Route>
     </Switch>
     {/* PROTOTYPE only, on the pages that still use the prototype store (the customer pages) */}
     <PrototypePanel />
-    </>
+    </SpaceGate>
   );
 }

@@ -72,6 +72,16 @@ class ManifestContract(unittest.TestCase):
             self.assertIn(f"'{config['data']['TIKO_AUTH_ORIGIN']}'", build["build-args"])
             self.assertIn("VITE_PORTAL_HOST=", build["build-args"])
             self.assertIn(f"'{config['data']['TIKO_PORTAL_HOST']}'", build["build-args"])
+            self.assertIn("VITE_APP_HOST=", build["build-args"])
+            self.assertIn(f"'{config['data']['TIKO_APP_HOST']}'", build["build-args"])
+
+    def test_every_provider_address_can_sign_in(self):
+        config = next(x for x in self.docs if x.get("kind") == "ConfigMap" and x["metadata"]["name"] == "tiko-config")["data"]
+        origins = config["TIKO_FRONTEND_ORIGINS"].split(",")
+        self.assertIn(config["TIKO_PORTAL_ORIGIN"], origins)
+        self.assertIn(config["TIKO_APP_ORIGIN"], origins)
+        self.assertEqual(config["TIKO_APP_ORIGIN"], "https://" + config["TIKO_APP_HOST"])
+        self.assertTrue(config["TIKO_APP_HOST"].endswith("." + config["TIKO_TENANT_DOMAIN"]))
 
     def test_same_signing_key_reaches_all_nine_backends_and_never_frontend(self):
         backends = []

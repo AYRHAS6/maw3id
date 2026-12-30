@@ -77,7 +77,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (isPublic(request)) {
             String path = pathWithinApplication(request);
-            if (!tenantDomain.isBlank() && !isPortalHost(request.getServerName())
+            if (!tenantDomain.isBlank() && !isProviderHost(request.getServerName())
                     && path.startsWith("/api/public/organizations/")) {
                 String slug = path.substring("/api/public/organizations/".length()).split("/", 2)[0];
                 try {
@@ -108,12 +108,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         request.setAttribute(PRINCIPAL, user);
 
+        if (!servedAt(request.getServerName(), pathWithinApplication(request))) {
+            refuse(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND");
+            return;
+        }
+
         TenantContext context;
         try {
             // organization, status, role and sites come from the platform database, on every request
             String host = request.getServerName();
-            String tenant = organizationFromHost(host, tenantDomain);
-            if (!tenantDomain.isBlank() && !isPortalHost(host)) {
+            String tenant = isAppHost(host) ? null : organizationFromHost(host, tenantDomain);
+            if (!tenantDomain.isBlank() && !isProviderHost(host)) {
                 tenant = contexts.tenantForHost(host);
                 if (tenant == null) {
                     refuse(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND");
@@ -169,8 +174,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Value("${tiko.portal.host:localhost}")
     private String portalHost = "localhost";
 
+    /** The staff space's own address (app.maw3id.lat). Empty: the portal serves the staff too. */
+    @org.springframework.beans.factory.annotation.Value("${tiko.app.host:}")
+    private String appHost = "";
+
     private boolean isPortalHost(String host) {
         return host.equalsIgnoreCase(portalHost) || host.equalsIgnoreCase("localhost") || host.equals("127.0.0.1");
+    }
+
+    private boolean isAppHost(String host) {
+        return !appHost.isBlank() && host.equalsIgnoreCase(appHost.strip());
+    }
+
+    /** An address of the provider itself: it stands for no single organization. */
+    private boolean isProviderHost(String host) {
+        return isPortalHost(host) || isAppHost(host);
+    }
+
+    /**
+     * With a staff address, a signed-in call is only served at its own space: the citizen API at the
+     * organizations' addresses, the staff API at the staff address and on the portal, where the end
+     * of the signup configures the new organization. Roles are still checked for every call.
+     */
+    private boolean servedAt(String host, String path) {
+        if (appHost.isBlank() || tenantDomain.isBlank()) return true;
+        boolean citizenApi = CITIZEN.matches(PathContainer.parsePath(path));
+        return citizenApi != isProviderHost(host);
     }
 
     static String organizationFromHost(String host, String configuredDomain) {

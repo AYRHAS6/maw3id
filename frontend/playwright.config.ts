@@ -13,6 +13,8 @@ export default defineConfig({
   webServer: process.env.BASE_URL ? undefined : {
     command: 'npx vite --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
+    // tests/spaces.spec.ts opens these two; 127.0.0.1 keeps serving every page
+    env: { VITE_PORTAL_HOST: 'site.localhost', VITE_APP_HOST: 'app.localhost' },
     reuseExistingServer: false,
     timeout: 120_000,
   },

@@ -144,6 +144,11 @@ class OrganizationAddressTest extends PlatformIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.address").value("https://" + handle(a.id()) + ".tiko.test"))
                 .andExpect(jsonPath("$.proof").isNotEmpty());
+        // every staff member gets it: the QR codes and links of the staff space open it
+        TenantContext agent = new TenantContext("agent-" + a.id(), "g@address.test", a.id().toString(), "ACTIVE", "AGENT", List.of(), false);
+        mvc.perform(get("/api/platform/workspace").with(as(agent)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicUrl").value("https://" + handle(a.id()) + ".tiko.test"));
     }
 
     @Test

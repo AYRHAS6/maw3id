@@ -179,6 +179,8 @@ export type WorkspaceAgent = { id: string; name: string; active: boolean; assign
 export type WorkspaceSettings = {
   name: string; logoUrl: string; color: string; contactEmail: string;
   contactPhone: string; address: string; opensAt: string; closesAt: string; tenantSlug: string;
+  /** The organization's own address, where its customers go (null without a tenant domain). */
+  publicUrl?: string | null;
 };
 
 export type Dashboard = { waiting: number; servedToday: number | null; appointmentsToday: number; openQueues: number };

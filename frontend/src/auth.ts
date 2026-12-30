@@ -89,14 +89,14 @@ export function registerCitizen(path: string) {
   void init(undefined).then(() => keycloak.register({ redirectUri: internalRedirect(path) }));
 }
 
-export function resumeDestination() {
+export function resumeDestination(home = '/access') {
   const next = localStorage.getItem('tiko.auth-return');
   localStorage.removeItem('tiko.auth-return');
   if (next) try {
     const saved = JSON.parse(next) as { path: string; expires: number };
     if (saved.expires > Date.now() && /^\/(app|citizen|join|platform|signup|access)(\/|\?|$)/.test(saved.path)) return saved.path;
   } catch { /* An invalid session resumes at the portal. */ }
-  return '/access';
+  return home;
 }
 
 export function logout() {

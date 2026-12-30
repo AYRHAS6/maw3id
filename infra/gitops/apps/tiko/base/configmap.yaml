@@ -10,6 +10,9 @@ data:
   # addresses, as the browser sees them
   TIKO_PORTAL_HOST: tiko.local
   TIKO_PORTAL_ORIGIN: http://tiko.local
+  # staff space on its own address; empty: the portal serves the staff pages too
+  TIKO_APP_HOST: ""
+  TIKO_APP_ORIGIN: ""
   TIKO_FRONTEND_ORIGINS: http://tiko.local
   TIKO_TENANT_DOMAIN: tiko.local
   TIKO_TENANT_SCHEME: http

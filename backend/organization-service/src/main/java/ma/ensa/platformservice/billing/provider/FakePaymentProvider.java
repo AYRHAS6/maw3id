@@ -2,6 +2,7 @@ package ma.ensa.platformservice.billing.provider;
 
 import ma.ensa.platformservice.signup.Tokens;
 
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -40,10 +41,17 @@ public class FakePaymentProvider implements PaymentProvider {
     @Override
     public Checkout startCheckout(CheckoutRequest request) {
         String ref = "fake_cs_" + Tokens.newToken();
-        // like Stripe's page, the fake one sends the browser back to where the platform asked
-        return new Checkout(ref, publicUrl + "/billing/checkout/fake?session=" + ref
+        // like Stripe's page, the fake one sends the browser back to where the platform asked; it only
+        // follows addresses of its own origin, so it opens at the address the payment started from
+        return new Checkout(ref, originOf(request.successUrl()) + "/billing/checkout/fake?session=" + ref
                 + "&next=" + URLEncoder.encode(request.successUrl(), StandardCharsets.UTF_8)
                 + "&back=" + URLEncoder.encode(request.cancelUrl(), StandardCharsets.UTF_8));
+    }
+
+    private String originOf(String returnUrl) {
+        URI target = URI.create(returnUrl);
+        return target.getScheme() == null || target.getRawAuthority() == null ? publicUrl
+                : target.getScheme() + "://" + target.getRawAuthority();
     }
 
     @Override
