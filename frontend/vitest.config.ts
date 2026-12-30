@@ -8,5 +8,7 @@ export default defineConfig({
     // A machine far from Casablanca: when it is still Nov 30 here, it is already Dec 1 there.
     // Any date taken from the machine's calendar instead of src/clock.ts makes a test fail.
     env: { TZ: 'America/Los_Angeles' },
+    // npm run test:coverage: the report SonarCloud reads in ci
+    coverage: { provider: 'v8', reporter: ['text-summary', 'lcovonly'], reportsDirectory: 'coverage' },
   },
 });

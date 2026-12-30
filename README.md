@@ -107,7 +107,7 @@ bash scripts/smoke.sh --not-fresh
 
 ## Continuous integration
 
-GitHub Actions, workflow [`.github/workflows/ci-dev.yml`](.github/workflows/ci-dev.yml). It runs on
+GitHub Actions, workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml). It runs on
 pushes and pull requests to `main` and `develop`, and builds only the modules that changed.
 
 | Stage | Jobs |
@@ -117,11 +117,11 @@ pushes and pull requests to `main` and `develop`, and builds only the modules th
 | Images (on push) | Docker build, Trivy image scan (CRITICAL/HIGH fail), SBOM (Syft, CycloneDX), push to GHCR tagged `<service>-<commit sha>` |
 
 [`.github/workflows/sonar-remediate.yml`](.github/workflows/sonar-remediate.yml) runs after
-`ci-dev`: when SonarCloud reports open BLOCKER/CRITICAL issues, it opens a GitHub issue assigned
+`ci`: when SonarCloud reports open BLOCKER/CRITICAL issues, it opens a GitHub issue assigned
 to Copilot. Dependabot updates Maven, npm, Docker and Actions dependencies weekly.
 
-[`.github/workflows/images-ecr.yml`](.github/workflows/images-ecr.yml) runs after a successful
-`ci-dev` on `develop`: it copies the images to ECR and opens the GitOps pull request for production.
+[`.github/workflows/cd.yml`](.github/workflows/cd.yml) runs after a successful
+`ci` on `develop`: it copies the images to ECR and opens the GitOps pull request for production.
 
 Before pushing, install the local secret scan once: see [CONTRIBUTING.md](CONTRIBUTING.md).
 

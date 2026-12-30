@@ -15,6 +15,7 @@ security-lab/hardening/*
 !security-lab/hardening/validate_kind.py
 !security-lab/hardening/test_harden_kind.py
 
+coverage/
 test-results/
 playwright-report/
 

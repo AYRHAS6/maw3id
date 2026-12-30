@@ -1,5 +1,5 @@
 # Trivy ignore file: IaC misconfigurations.
-# Passed to the trivy-fs job with `trivyignores:` in .github/workflows/ci-dev.yml.
+# Passed to the trivy-fs job with `trivyignores:` in .github/workflows/ci.yml.
 #
 # Rules for this file:
 #   - one entry per check, with the reason in `statement` and a review date in

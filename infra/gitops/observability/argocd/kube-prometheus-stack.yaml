@@ -21,7 +21,7 @@ spec:
         releaseName: kube-prometheus-stack
         valueFiles:
           - $values/infra/gitops/observability/values/kube-prometheus-stack.yaml
-    - repoURL: https://github.com/laamri/SafeOps-.git
+    - repoURL: https://github.com/AYRHAS6/maw3id.git
       # HEAD = the default branch of the repository.
       targetRevision: HEAD
       ref: values
