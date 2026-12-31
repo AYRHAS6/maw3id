@@ -14,7 +14,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.time.LocalTime;
 
 @Service
@@ -24,7 +23,7 @@ public class WorkspaceSettings {
                        String address, String opensAt, String closesAt, String tenantSlug, String publicUrl) {}
 
     public record Input(@NotBlank @Size(max = 120) String name,
-                        @NotNull @Size(max = 600) String logoUrl,
+                        @NotNull @Size(max = WorkspaceLogo.MAX_LENGTH) String logoUrl,
                         @NotNull @Pattern(regexp = "#[0-9a-fA-F]{6}") String color,
                         @NotNull @Email @Size(max = 254) String contactEmail,
                         @NotNull @Size(max = 40) String contactPhone,
@@ -56,7 +55,7 @@ public class WorkspaceSettings {
         }
         LocalTime open = LocalTime.parse(input.opensAt());
         LocalTime close = LocalTime.parse(input.closesAt());
-        if (!open.isBefore(close) || !validLogo(logo)) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID");
+        if (!open.isBefore(close) || !WorkspaceLogo.valid(logo)) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID");
         jdbc.sql("""
                 UPDATE organization
                 SET workspace_name = ?, workspace_logo_url = ?, workspace_color = ?,
@@ -83,15 +82,5 @@ public class WorkspaceSettings {
                         row.getObject("workspace_closes_at", LocalTime.class).toString(), "org-" + caller.organizationId(),
                         domains.publicUrl(row.getString("handle"))))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND"));
-    }
-
-    private static boolean validLogo(String value) {
-        if (value.isEmpty()) return true;
-        try {
-            URI uri = URI.create(value);
-            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
     }
 }

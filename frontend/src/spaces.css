@@ -1,0 +1,108 @@
+/* Shared look of the organization space, the customer pages and the short full-page steps.
+   index.css is loaded last: every rule here starts from the page's own class to win over it. */
+
+/* one card in the middle of the screen */
+.centered-page { min-height: 100dvh; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; color: #122235; }
+.centered-page .centered-card { width: min(100%, 440px); padding: 34px; border-radius: 24px; display: flex; flex-direction: column; gap: 14px; background: #fff; }
+.centered-page .centered-card > * { margin: 0; }
+.centered-page .auth-icon { margin-bottom: 4px; }
+.centered-page .label { font-size: 11px; }
+.centered-page h1 { font-size: 27px; line-height: 1.2; letter-spacing: -.04em; }
+.centered-page p { font-size: 14.5px; line-height: 1.6; color: #5d6d66; }
+.centered-page .booking-form { max-width: none; }
+
+/* buttons: one size, and a visible outline on every secondary one */
+:is(.tenant-content, .client-app, .centered-page) :is(.btn-dark, .btn-teal, .btn-light, .outline-action) {
+  min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 700; line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: center; box-sizing: border-box;
+}
+:is(.tenant-content, .client-app, .centered-page) :is(.btn-light, .outline-action) { background: #fff; border: 1px solid #c3d5cb; color: #122235; }
+:is(.tenant-content, .client-app, .centered-page) :is(.btn-light, .outline-action):hover:not(:disabled) { background: #f0f7f3; border-color: #8fb3a2; }
+:is(.tenant-content, .client-app, .centered-page) .outline-action { font-weight: 600; color: #4e6258; }
+:is(.tenant-content, .client-app, .centered-page) :is(.btn-dark, .btn-teal, .btn-light, .outline-action):disabled { opacity: .55; cursor: not-allowed; transform: none; }
+:is(.tenant-content, .client-app, .centered-page) :is(a, button, summary):focus-visible { outline: 2px solid var(--workspace-ink, #146453); outline-offset: 2px; }
+.button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* cards and lists */
+:is(.tenant-content, .client-app) .book-card { padding: 26px; }
+:is(.tenant-content, .client-app) .book-card + .book-card { margin-top: 18px; }
+:is(.tenant-content, .client-app) .book-card :is(h1, h2) { font-size: 21px; line-height: 1.25; margin: 0 0 12px; }
+:is(.tenant-content, .client-app) .book-card > p, .client-app .book-card header p { font-size: 14px; line-height: 1.55; margin: 0 0 8px; }
+.tenant-content .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.tenant-content .list-head h2 { margin: 0; }
+.tenant-content .list-head > p { margin: 0; font-size: 13.5px; }
+.tenant-content .operations-summary + .list-head { margin-top: 22px; align-items: flex-end; }
+.tenant-content .list-title { font-size: 16px; margin: 24px 0 12px; }
+.list-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid #dbe7e0; border-radius: 14px; background: #fff; }
+.list-row + .list-row { margin-top: 10px; }
+.list-row .list-row-main { flex: 1 1 220px; min-width: 0; }
+.list-row .list-row-main :is(h2, h3) { margin: 0; font-size: 16px; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.list-row .list-row-main small { margin-left: 6px; font: 500 12.5px var(--app-font-mono); color: #6c7973; }
+.list-row .list-row-main p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #5d6d66; }
+.list-row > p { flex-basis: 100%; margin: 0; font-size: 13.5px; color: #5d6d66; }
+.list-row .status-pill { flex: none; font-size: 12px; padding: 5px 11px; }
+.client-app .book-card > h2 { margin-top: 22px; font-size: 17px; }
+:is(.tenant-content .page-heading h1, .centered-page h1, .settings-page :is(h2, h3), .list-title, .list-row :is(h2, h3)),
+:is(.tenant-content, .client-app) .book-card :is(h1, h2) { font-weight: 700; }
+.tenant-shell .dash-sidebar > .text-link { margin: 0 10px 8px; font-size: 11px; }
+
+/* labels above aligned fields */
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 13.5px; font-weight: 650; color: #33463d; }
+.field :is(input, select) {
+  width: 100%; height: 44px; padding: 0 13px; box-sizing: border-box; border: 1px solid #cfded6; border-radius: 11px;
+  background: #fff; color: #17292a; font-size: 14.5px; font-weight: 500;
+}
+.field input[type="color"] { padding: 5px; cursor: pointer; }
+.field :is(input, select):disabled { background: #f3f6f4; color: #7b8881; cursor: not-allowed; }
+.tenant-content .list-head .field { flex: 0 1 260px; }
+.field-form { display: grid; gap: 14px; max-width: 560px; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+.field-grid .field-wide { grid-column: 1 / -1; }
+
+/* the organization's settings */
+.settings-page { display: grid; gap: 18px; max-width: 860px; }
+.settings-page .settings-card { padding: 28px; border-radius: 18px; display: grid; gap: 18px; background: #fff; }
+.settings-page .settings-card > * { margin: 0; }
+.settings-page h2 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+.settings-page h3 { margin: 0; padding-top: 18px; border-top: 1px solid #e6eeea; font-size: 15.5px; }
+.settings-page p { margin: 0; font-size: 14px; line-height: 1.55; color: #5d6d66; overflow-wrap: anywhere; }
+.settings-page header p { margin-top: 5px; }
+.settings-page .settings-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.settings-page .settings-card > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px; padding-top: 18px; border-top: 1px solid #e6eeea; }
+.settings-page .lock-badge { justify-self: start; }
+.logo-field { display: flex; align-items: center; gap: 20px; }
+.logo-field .org-mark.large { width: 84px; height: 84px; border-radius: 20px; font-size: 24px; }
+.logo-field .logo-field-body { display: grid; gap: 6px; min-width: 0; }
+.logo-field small { font-size: 13px; color: #6c7973; }
+.logo-field .button-row { margin-top: 6px; }
+.logo-field [role="alert"] { color: #a8423a; }
+/* a logo is shown whole, whatever its shape and the color of the space */
+img.org-mark.org-mark { object-fit: contain; background: #fff; border: 1px solid #e1eae5; padding: 2px; box-sizing: border-box; }
+
+/* the signed-in customer */
+.client-app .client-top { position: relative; z-index: 20; }
+.profile-menu { position: relative; margin-left: auto; }
+.profile-menu .profile-button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #c3d5cb; background: #fff; color: var(--workspace-ink, #146453); }
+.profile-menu .profile-button:is(:hover, [aria-expanded="true"]) { background: #f0f7f3; }
+.profile-menu .profile-card {
+  position: absolute; top: calc(100% + 10px); right: 0; width: max-content; min-width: 230px; max-width: min(320px, calc(100vw - 36px));
+  padding: 18px; display: grid; gap: 4px; border-radius: 16px; border: 1px solid #dbe7e0; background: #fff; box-shadow: 0 18px 44px rgba(20, 59, 43, .16);
+}
+.profile-menu .profile-card :is(b, span) { overflow-wrap: anywhere; }
+.profile-menu .profile-card b { font-size: 15px; }
+.profile-menu .profile-card span { font-size: 13.5px; color: #5d6d66; }
+.profile-menu .profile-card .btn-light { margin-top: 12px; width: 100%; }
+
+@media (max-width: 720px) {
+  .centered-page .centered-card { padding: 26px 22px; }
+  .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-page .settings-card { padding: 20px; }
+  .settings-page .settings-card > footer .btn-dark { width: 100%; }
+  .tenant-content .book-card { padding: 18px; }
+  .tenant-content .list-head .button-row { width: 100%; }
+  .tenant-content .list-head .button-row > * { flex: 1 1 100%; }
+  .field :is(input, select) { font-size: 16px; }
+  .list-row .list-row-main { flex-basis: 100%; }
+  .tenant-content .list-row { gap: 8px; padding: 14px; }
+  .tenant-content .list-row :is(.btn-light, .outline-action) { padding: 0 14px; }
+}

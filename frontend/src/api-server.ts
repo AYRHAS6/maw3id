@@ -55,10 +55,6 @@ export type LiveAppointment = {
 /** firstDay..lastDay: the days the service may be booked (its administrator's window). */
 export type LiveSlots = { queueName: string; available: string[]; color?: string; firstDay?: string; lastDay?: string };
 
-export type LiveQueue = Pick<Queue, 'open' | 'waiting'> & {
-  estimatedWaitMinutes: number | null;
-  code: string; available: boolean; queueName: string; appointmentEnabled?: boolean; arrivalRequired?: boolean; color?: string;
-};
 export type LiveTicket = Pick<Ticket, 'id' | 'code' | 'status' | 'queueName' | 'counter' | 'position' |
   'createdAt' | 'calledAt' | 'readOnly'> & { estimatedWaitMinutes: number | null; departedAt: string | null; callExpiresAt?: string | null; estimatedAt?: string | null };
 
@@ -107,13 +103,7 @@ export const organizationArrivalCode = () =>
   http<{ proof: string; lifetimeSeconds: number; tenantSlug: string; address?: string | null }>('GET', '/api/platform/workspace/arrival-code');
 export const checkInCode = (queueId: string) =>
   http<{ proof: string }>('GET', '/api/queues/' + encodeURIComponent(queueId) + '/check-in-code');
-export const liveQueue = (code: string) =>
-  http<LiveQueue>('GET', `/api/public/queues/${encodeURIComponent(code)}`, undefined, publicRequest);
 export const citizenTickets = () => http<{id:string;code:string;status:string;createdAt:string}[]>('GET','/api/citizen/tickets');
-export const takeCitizenTicket = (code:string,name:string,proof:string|undefined,requestId:string) =>
-  http<LiveTicket>('POST','/api/citizen/tickets/'+encodeURIComponent(code),{name,proof,requestId});
-export const takeLiveTicket = (code: string, name: string, email: string, proof?: string, requestId?: string) =>
-  http<LiveTicket>('POST', `/api/public/queues/${encodeURIComponent(code)}/tickets`, { name, email, proof, requestId }, publicRequest);
 export const liveTicket = (id: string) =>
   http<LiveTicket>('GET', `/api/public/tickets/${encodeURIComponent(id)}`, undefined, publicRequest);
 export const cancelLiveTicket = (id: string) =>

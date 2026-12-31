@@ -3,15 +3,16 @@ import './workspace.css';
 import './v2.css';
 import './organization-theme.css';
 import './operations.css';
+import './spaces.css';
 import { useEffect, type ReactNode } from 'react';
 import { Route, Switch, useLocation } from 'wouter';
 import { Landing } from './landing/Landing';
 import { AccessPage, AuthReturn, JoinPage, HostHome } from './org/Access';
 import { StaffLogin } from './org/StaffLogin';
 import { OrgSpace } from './org/OrgSpace';
-import { BookingPage, LiveArrivalPage, LiveManagePage, LiveQueuePage, LiveTicketPage, ManageAppointmentPage, PublicQueuePage, TicketPage } from './customer/CustomerPages';
+import { BookingPage, LiveArrivalPage, LiveManagePage, LiveTicketPage, ManageAppointmentPage, PublicQueuePage, TicketPage } from './customer/CustomerPages';
 import { PublicWorkspacePage } from './customer/PublicWorkspace';
-import { CitizenBookingPage, CitizenPage, CitizenTicketArrivalPage } from './customer/CitizenPages';
+import { CitizenBookingPage, CitizenPage } from './customer/CitizenPages';
 import { CitizenServicesPage, CitizenArrivalPage, CustomerAddressNeeded } from './customer/CitizenDirectory';
 import { PlatformConsole } from './platform/PlatformConsole';
 import { ScenarioSwitcher } from './shared/ScenarioSwitcher';
@@ -60,7 +61,7 @@ export default function App() {
       <Route path="/app">{() => <OrgSpace page="dashboard" />}</Route>
       <Route path="/app/operations/:tab">{params => <OrgSpace page="operations" tab={params.tab} />}</Route>
       <Route path="/app/:page">{params => <OrgSpace page={params.page} />}</Route>
-      <Route path="/citizen/take/:code">{params => <CitizenTicketArrivalPage code={params.code} />}</Route>
+      <Route path="/citizen/take/:code">{params => <CitizenBookingPage code={params.code} />}</Route>
       <Route path="/citizen/book/:code">{params => <CitizenBookingPage code={params.code} />}</Route>
       <Route path="/citizen/services" component={CitizenServicesPage} />
       <Route path="/citizen/arrival" component={CitizenArrivalPage} />
@@ -69,7 +70,7 @@ export default function App() {
       <Route path="/queue/:code/book">{params => <CitizenBookingPage code={params.code} />}</Route>
       <Route path="/arrival/:proof">{params => <LiveArrivalPage proof={params.proof} />}</Route>
       <Route path="/booking/:token">{params => <LiveManagePage token={params.token} />}</Route>
-      <Route path="/queue/:code">{params => <LiveQueuePage code={params.code} />}</Route>
+      <Route path="/queue/:code">{params => <CitizenBookingPage code={params.code} />}</Route>
       <Route path="/ticket/:id">{params => <LiveTicketPage id={params.id} />}</Route>
       <Route path="/q/:code/rdv">{params => <BookingPage code={params.code} />}</Route>
       <Route path="/q/:code">{params => <PublicQueuePage code={params.code} />}</Route>

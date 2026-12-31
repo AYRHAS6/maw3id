@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { api } from '../api';
 import { CustomerLink, ErrorNote } from '../shared/ui';
 import { useApi } from '../shared/use-api';
@@ -10,20 +11,20 @@ function AddressSettings() {
   const address = useApi(api.workspaceAddress, []);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState<unknown>(null);
-  return <form className="booking-form" data-testid="workspace-address" onSubmit={event => {
+  return <form className="field-form" data-testid="workspace-address" onSubmit={event => {
     event.preventDefault();
     const handle=String(new FormData(event.currentTarget).get('handle') ?? '').trim().toLowerCase();
     setBusy(true); setError(null);
     void api.saveWorkspaceAddress(handle).then(address.reload, setError).finally(()=>setBusy(false));
   }}>
     {address.data?.url && <p>Adresse de vos usagers : <a href={address.data.url} target="_blank" rel="noreferrer">{address.data.url}</a></p>}
-    <label>Identifiant de l’adresse
+    <label className="field">Identifiant de l’adresse
       <input name="handle" type="text" required minLength={3} maxLength={40} pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
         key={address.data?.handle} defaultValue={address.data?.handle ?? ''} />
     </label>
     <p className="muted">Lettres minuscules, chiffres et tirets. Changer l’identifiant change l’adresse : l’ancienne cesse de fonctionner.</p>
     <ErrorNote error={error ?? address.error} />
-    <button className="btn-light" disabled={busy}>Enregistrer l’adresse</button>
+    <div className="button-row"><button className="btn-light" disabled={busy}>Enregistrer l’adresse</button></div>
   </form>;
 }
 
@@ -37,31 +38,32 @@ export function DomainSettings({ slug, publicUrl }: { slug: string; publicUrl?: 
     setBusy(true); setError(null);
     try { await action(); } catch (failure) { setError(failure); } finally { setBusy(false); }
   };
-  return <section className="booking-form">
-    <h2>Adresse publique</h2>
+  return <section className="soft-card settings-card">
+    <header className="settings-line"><h2>Adresse publique</h2>
+      <CustomerLink path={'/o/'+encodeURIComponent(slug)} publicUrl={publicUrl} className="btn-light"><ExternalLink size={16} /> Page publique de l’organisation</CustomerLink></header>
     <AddressSettings />
-    <CustomerLink path={'/o/'+encodeURIComponent(slug)} publicUrl={publicUrl}>Page publique de l’organisation</CustomerLink>
-    {state.data && <p role="status">{labels[state.data.state]}</p>}
+    <h3>Domaine personnalisé</h3>
+    {state.data && <p role="status">État : {labels[state.data.state]}</p>}
     <ErrorNote error={error ?? state.error} />
-    <form className="booking-form" onSubmit={event => {
+    <form className="field-form" onSubmit={event => {
       event.preventDefault();
       const host=String(new FormData(event.currentTarget).get('host') ?? '');
       void run(()=>api.saveTenantDomain(host));
     }}>
-      <label>Domaine personnalisé<input name="host" type="text" placeholder="rendezvous.exemple.fr" required key={state.data?.host} defaultValue={state.data?.host ?? ''} /></label>
-      <button className="btn-light" disabled={busy || state.data?.state==='ACTIVE'}>Enregistrer</button>
+      <label className="field">Nom de domaine<input name="host" type="text" placeholder="rendezvous.exemple.fr" required key={state.data?.host} defaultValue={state.data?.host ?? ''} /></label>
+      <div className="button-row"><button className="btn-light" disabled={busy || state.data?.state==='ACTIVE'}>Enregistrer le domaine</button></div>
     </form>
     {state.data?.host && <>
       {state.data.state!=='ACTIVE' && <>
         <p>Enregistrement TXT <code>{state.data.dnsName}</code></p>
         <p>Valeur <code>{state.data.dnsValue}</code></p>
-        <button className="btn-light" onClick={() => {
+        <div className="button-row"><button className="btn-light" onClick={() => {
           const value=state.data?.dnsValue;
           if (value && navigator.clipboard) void navigator.clipboard.writeText(value).then(()=>setCopied(true),setError);
         }}>{copied ? 'Valeur copiée' : 'Copier la valeur TXT'}</button>
-        <button className="btn-light" disabled={busy} onClick={()=>void run(api.verifyTenantDomain)}>Vérifier le DNS</button>
+        <button className="btn-light" disabled={busy} onClick={()=>void run(api.verifyTenantDomain)}>Vérifier le DNS</button></div>
       </>}
-      <button className="btn-light" disabled={busy} onClick={()=>void run(api.removeTenantDomain)}>Retirer le domaine</button>
+      <div className="button-row"><button className="outline-action" disabled={busy} onClick={()=>void run(api.removeTenantDomain)}>Retirer le domaine</button></div>
     </>}
   </section>;
 }

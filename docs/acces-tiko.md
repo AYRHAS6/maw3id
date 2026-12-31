@@ -22,7 +22,7 @@ Depuis la racine du dépôt, renseigner le fichier .env à partir de .env.exampl
 1. Créer une organisation depuis l’inscription, vérifier l’e-mail et activer selon le fournisseur de paiement configuré.
 2. Dans l’assistant, initialiser l’espace et reprendre après une interruption. Depuis Guichets et prestations, ajuster la durée et ouvrir le calendrier des créneaux.
 3. Inviter un agent depuis Équipe, ouvrir le lien reçu avec l’identité Keycloak du destinataire et sélectionner le poste.
-4. Depuis la page publique, créer un citoyen, vérifier son e-mail, réserver, scanner le QR et retrouver son ticket dans Mon espace. Répéter depuis une seconde organisation pour vérifier la portée des dossiers.
+4. Depuis la page publique, créer un citoyen, vérifier son e-mail, réserver, scanner le QR et retrouver son ticket dans Mes rendez-vous. Répéter depuis une seconde organisation pour vérifier la portée des dossiers.
 5. Vérifier l’affectation et la mise à jour REST/SSE avec deux agents et deux tenants.
 
 Le registre reste dans Organization Service. Onboarding Service reçoit la demande via la passerelle et délègue la transaction idempotente après revalidation de l’adhésion. Le frontend utilise `/api/onboarding/workspace`. Le trafic métier conserve les bases actuelles jusqu’à une migration vérifiée. Voir [Provisionnement](provisionnement-tiko.md).

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Building2, MailCheck } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { api, ApiError } from '../api';
 import { login, logout, registerCitizen, resumeDestination, startAuth, switchAccount, switchingAccount } from '../auth';
@@ -7,6 +8,7 @@ import { StaffLogin } from './StaffLogin';
 import { PublicWorkspacePage } from '../customer/PublicWorkspace';
 import { currentSpace } from '../spaces';
 import { useApi } from '../shared/use-api';
+import { CenteredPage } from '../shared/CenteredPage';
 import { ErrorNote } from '../shared/ui';
 import { useT } from '../i18n';
 
@@ -24,12 +26,12 @@ function OrganizationHome({ portal }: { portal: boolean }) {
   if (resolved.data) return <PublicWorkspacePage slug={resolved.data.slug} />;
   if (portal) return <Landing />;
   // an organization's address: never the Maw3id home page, even when the organization cannot be served
-  if (resolved.loading) return <main className="soft-card book-card"><p role="status">Recherche de l’organisation…</p></main>;
-  return <main className="soft-card book-card" data-testid="organization-unavailable">
+  if (resolved.loading) return <CenteredPage brand={false}><p role="status">Recherche de l’organisation…</p></CenteredPage>;
+  return <CenteredPage brand={false} testId="organization-unavailable">
     {resolved.error instanceof ApiError && resolved.error.status === 404
       ? <><h1>Espace indisponible</h1><p>Cette adresse ne correspond à aucun espace ouvert pour le moment. Réessayez plus tard ou contactez l’organisation.</p></>
       : <ErrorNote error={resolved.error} />}
-  </main>;
+  </CenteredPage>;
 }
 
 export function AuthReturn() {
@@ -47,10 +49,11 @@ export function AuthReturn() {
     });
     return () => { current = false; };
   }, [go]);
-  return <main className="soft-card book-card"><p role="status">Connexion…</p></main>;
+  return <CenteredPage brand={currentSpace() !== 'organization'}><p role="status">Connexion…</p></CenteredPage>;
 }
 
 export function AccessPage() {
+  const t = useT();
   const access = useApi(api.myAccess, []);
   const [, go] = useLocation();
   const only = access.data?.length === 1 ? access.data[0] : undefined;
@@ -69,10 +72,13 @@ export function AccessPage() {
     sessionStorage.setItem('tiko.staff-tenant', id);
     go(destination(role));
   };
-  return <main className="soft-card book-card booking-form">
+  const signedOut = access.error instanceof ApiError && access.error.status === 401;
+  return <CenteredPage icon={<Building2 size={21} />} eyebrow={t('org.eyebrow')} testId="access-page">
     <h1>Accès à mon organisation</h1>
+    {signedOut && <p>Connectez-vous avec votre compte pour ouvrir l’espace de votre organisation.</p>}
+    {access.data && access.data.length > 1 && <p>Choisissez l’espace à ouvrir.</p>}
     {access.loading && <p role="status">Vérification de votre accès…</p>}
-    {access.error instanceof ApiError && access.error.status === 401
+    {signedOut
       ? <button className="btn-dark" onClick={() => login('/access')}>Se connecter</button>
       : <ErrorNote error={access.error} />}
     {access.data && access.data.length > 1 && access.data.map(item => <button className="btn-light" key={item.organizationId}
@@ -81,7 +87,7 @@ export function AccessPage() {
       <p>Ce compte n’est rattaché à aucune équipe. Votre espace client se trouve à l’adresse de votre organisation.</p>
       <button className="btn-light" onClick={logout}>Se déconnecter</button>
     </div>}
-  </main>;
+  </CenteredPage>;
 }
 
 export function JoinPage() {
@@ -92,7 +98,7 @@ export function JoinPage() {
   const access = useApi(api.myAccess, []);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
-  return <main className="soft-card book-card booking-form">
+  return <CenteredPage icon={<MailCheck size={21} />} eyebrow={t('org.eyebrow')}>
     <h1>Accepter votre invitation</h1>
     <p>Utilisez le compte dont l’adresse e-mail figure sur l’invitation.</p>
     {!token ? <p role="alert">Lien d’invitation invalide.</p> : access.loading ? <p>Chargement…</p> : !access.data
@@ -116,5 +122,5 @@ export function JoinPage() {
           <button className="btn-light" onClick={() => switchAccount(path, true)}>Créer le compte de l’adresse invitée</button>
         </div>
       : <ErrorNote error={failure} />}
-  </main>;
+  </CenteredPage>;
 }
