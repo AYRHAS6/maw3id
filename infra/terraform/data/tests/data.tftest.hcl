@@ -36,6 +36,16 @@ override_data {
   } }
 }
 
+# first: the database of this file does not exist yet
+run "new_database_is_restored_from_the_copy" {
+  command = plan
+  variables { snapshot_identifier = "tiko-session-20260101-000000" }
+  assert {
+    condition     = aws_db_instance.postgres.snapshot_identifier == "tiko-session-20260101-000000"
+    error_message = "a new database must be restored from the copy of the last session"
+  }
+}
+
 run "database_is_private_encrypted_and_backed_up" {
   assert {
     condition     = !aws_db_instance.postgres.publicly_accessible && aws_db_instance.postgres.storage_encrypted
@@ -52,6 +62,15 @@ run "database_is_private_encrypted_and_backed_up" {
   assert {
     condition     = aws_db_instance.postgres.kms_key_id == data.terraform_remote_state.secrets.outputs.kms_key_arn
     error_message = "RDS must reuse the persistent key, not create a disposable key."
+  }
+}
+
+run "existing_database_is_never_replaced_by_a_copy" {
+  command = plan
+  variables { snapshot_identifier = "tiko-session-20260102-000000" }
+  assert {
+    condition     = aws_db_instance.postgres.snapshot_identifier != "tiko-session-20260102-000000"
+    error_message = "another copy in a later apply must not destroy the database"
   }
 }
 

@@ -119,8 +119,8 @@ solely to claim this evidence. Owner coordination is listed in the
 
 ## Teardown and deferred runtime evidence
 
-After authorization, normal `session.sh down` cleans temporary Kubernetes resources
-and destroys data, GitOps, platform and network in reverse order. It refuses legacy
+After authorization, normal `session.sh down` cleans temporary Kubernetes resources,
+copies the database to an RDS snapshot and destroys data, GitOps, platform and network in reverse order. It refuses legacy
 persistent ownership before destructive work. Bootstrap/secrets are excluded;
 the same AWS key/containers/values survive. Kubernetes copies disappear with the
 cluster. Secret/key storage remains billed. Inspect temporary leftovers with

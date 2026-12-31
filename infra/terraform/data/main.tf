@@ -85,10 +85,12 @@ resource "aws_db_instance" "postgres" {
   # checkov:skip=CKV_AWS_129: log export is billed through CloudWatch Logs and not needed for a demo
   # checkov:skip=CKV_AWS_353: performance insights are not needed for a demo
   # checkov:skip=CKV2_AWS_30: query logging could write personal data to the logs
-  identifier     = var.project
-  engine         = "postgres"
-  engine_version = "17"
-  instance_class = var.instance_class
+  identifier = var.project
+  engine     = "postgres"
+  # session.sh: the copy made by the last `down`, null for an empty database
+  snapshot_identifier = var.snapshot_identifier
+  engine_version      = "17"
+  instance_class      = var.instance_class
 
   allocated_storage = 20
   storage_type      = "gp3"
@@ -111,8 +113,14 @@ resource "aws_db_instance" "postgres" {
   auto_minor_version_upgrade = true
   apply_immediately          = true
 
-  # nothing billed must remain after a destroy (CYBER-624): no final snapshot, backups deleted too
+  # the copy to keep is made by session.sh before the destroy: no final snapshot here, backups deleted too
   deletion_protection      = false
   skip_final_snapshot      = true
   delete_automated_backups = true
+
+  # The copy is read at creation only. Without this, another copy (or none) in a later apply would destroy the
+  # database and create it again.
+  lifecycle {
+    ignore_changes = [snapshot_identifier]
+  }
 }

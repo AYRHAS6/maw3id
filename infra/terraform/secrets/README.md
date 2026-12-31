@@ -184,8 +184,8 @@ only when the application is configured for simulated/local mail. Missing JSON
 properties block synchronization; ESO must not silently substitute new values.
 
 On a recreated RDS instance, db-setup keeps existing passwords and refreshes host/port.
-Only database credentials persist: **database contents do not survive the existing
-session teardown**. RDS's AWS-managed master secret belongs to the disposable RDS
+Database contents survive only through the RDS snapshot that `session.sh down` makes and
+`session.sh up` restores. RDS's AWS-managed master secret belongs to the disposable RDS
 instance, not the persistent application secret set, and ESO cannot read it.
 
 ## Full application session path (separately scoped)

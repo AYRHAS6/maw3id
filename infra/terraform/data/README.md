@@ -46,6 +46,7 @@ terraform init -backend-config=../backend.hcl
 terraform apply \
   -var eks_cluster_name="$(terraform -chdir=../platform output -raw cluster_name)" \
   -var eks_node_security_group_id="$(terraform -chdir=../platform output -raw node_security_group_id)"
+  # to restore a copy, add: -var snapshot_identifier=tiko-session-<date>
 kubectl apply -k ../../gitops/platform/db-setup
 kubectl -n db-setup wait --for=condition=complete job/db-setup --timeout=10m
 ```
@@ -53,10 +54,12 @@ kubectl -n db-setup wait --for=condition=complete job/db-setup --timeout=10m
 The cluster needs the `eks-pod-identity-agent` add-on. To run the job again, delete it first
 (`kubectl -n db-setup delete job db-setup`): existing passwords and data are kept.
 
-`terraform destroy` deletes the database and its backups, without a final snapshot.
+`terraform destroy` deletes the database and its backups, without a final snapshot: `session.sh down` makes the
+copy before it, and `session.sh up` passes the last one in `snapshot_identifier`. It is read when the database is
+created only: a later apply never replaces an existing database.
 The RDS-managed master credential disappears with RDS. The persistent KMS key and
 four service credential containers stay; the setup job reuses passwords on the next
-session and updates endpoint metadata. Database contents still do not survive.
+session and updates endpoint metadata.
 
 ## Test
 

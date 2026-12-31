@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Creates and destroys the billed part of the environment (A2-9, CYBER-624). See docs/couts.md.
 #   bash infra/terraform/session.sh up      network, EKS, database, public HTTPS address, Argo CD and ESO
-#   bash infra/terraform/session.sh down    temporary resources only, then `check`
+#   bash infra/terraform/session.sh down    copies the database, deletes temporary resources only, then `check`
 #   bash infra/terraform/session.sh check   what is billed right now (read-only)
 # `up` and `down` ask for a confirmation; --yes skips it.
 set -Eeuo pipefail
@@ -15,6 +15,7 @@ roots=(network platform data edge gitops) # TEMPORARY ONLY, creation order, dest
 domain=maw3id.lat                         # same as edge/variables.tf
 setup_job=../gitops/platform/db-setup
 log_group=/aws/eks/$project/cluster
+copy_prefix=$project-session- # RDS snapshots made by `down`, the last one is restored by `up`
 
 export AWS_REGION=$region AWS_PAGER=""
 if [ -z "${AWS_PROFILE:-}${AWS_ACCESS_KEY_ID:-}" ]; then export AWS_PROFILE=$project; fi
@@ -118,6 +119,41 @@ require_single_secret_owner() {
   fi
 }
 
+# ---------------------------------------------------------------- copy of the database
+
+copies() { # names of the finished copies, oldest first: they end with their UTC date
+  awstext rds describe-db-snapshots --snapshot-type manual \
+    --query "DBSnapshots[?starts_with(DBSnapshotIdentifier, '$copy_prefix') && Status=='available'].DBSnapshotIdentifier" |
+    tr -s '\t ' '\n\n' | sed '/^$/d; /^None$/d' | sort
+}
+
+# Called once the application is stopped and before anything is destroyed: an error here keeps the database.
+save_database() {
+  local status copy name
+  status=$(awstext rds describe-db-instances --query "DBInstances[?DBInstanceIdentifier=='$project'].DBInstanceStatus")
+  # being deleted: an earlier `down` already made the copy
+  case $status in "" | None | deleting) step "copy of the database: no database to copy"; return ;; esac
+  if [ "${SKIP_DATABASE_COPY:-0}" = 1 ]; then
+    step "copy of the database SKIPPED: what changed since the last copy is lost"
+    return
+  fi
+
+  copy=$copy_prefix$(date -u +%Y%m%d-%H%M%S)
+  step "copy of the database: $copy, a few minutes"
+  aws rds wait db-instance-available --db-instance-identifier "$project"
+  aws rds create-db-snapshot --db-instance-identifier "$project" --db-snapshot-identifier "$copy" >/dev/null
+  aws rds wait db-snapshot-available --db-snapshot-identifier "$copy"
+  copies >"$work/copies"
+  grep -qxF "$copy" "$work/copies" || die "the copy $copy is not available: the database is kept"
+
+  # only the last copy is kept, the others would be billed for nothing
+  while read -r name; do
+    if [ "$name" = "$copy" ]; then continue; fi
+    aws rds delete-db-snapshot --db-snapshot-identifier "$name" >/dev/null </dev/null ||
+      echo "WARNING: the older copy $name could not be deleted, it is still billed" >&2
+  done <"$work/copies"
+}
+
 # ---------------------------------------------------------------- up
 
 up() {
@@ -128,6 +164,14 @@ up() {
     die "platform/terraform.tfvars still has the example address: put your public address (docs/acces-eks.md)"
   fi
   check_address "run up again"
+  local copy restore=()
+  copy=$(copies | tail -1)
+  if [ -n "$copy" ]; then
+    restore=(-var "snapshot_identifier=$copy")
+    step "a new database will be restored from the copy $copy"
+  else
+    step "no copy of the database: a new one will be empty"
+  fi
   confirm "This creates resources billed by the hour (docs/couts.md) on the account of ${AWS_PROFILE:-the current keys}."
 
   init_roots # downloads done before anything is billed
@@ -151,7 +195,7 @@ up() {
   cluster=$(terraform -chdir=platform output -raw cluster_name)
   nodes_sg=$(terraform -chdir=platform output -raw node_security_group_id)
   terraform -chdir=data apply -input=false -auto-approve \
-    -var "eks_cluster_name=$cluster" -var "eks_node_security_group_id=$nodes_sg"
+    -var "eks_cluster_name=$cluster" -var "eks_node_security_group_id=$nodes_sg" "${restore[@]}"
 
   step "databases of the services"
   kubectl -n db-setup delete job db-setup --ignore-not-found # a job cannot be changed, only run again
@@ -219,11 +263,11 @@ clean_cluster() {
 
 down() {
   preflight terraform aws kubectl
-  confirm "This destroys the cluster and the database data. Bootstrap (images included), KMS and application secrets stay."
+  confirm "This destroys the cluster and the database. A copy of the database is made first and restored by the next up. Bootstrap (images included), KMS and application secrets stay."
 
   init_roots
   require_secrets_migration
-  trap 'echo "The destruction stopped: what remains is still billed. Fix the error and run down again (SKIP_KUBERNETES=1 skips the Kubernetes cleanup)." >&2' ERR
+  trap 'echo "The destruction stopped: what remains is still billed. Fix the error and run down again (SKIP_KUBERNETES=1 skips the Kubernetes cleanup; SKIP_DATABASE_COPY=1 destroys the database without a copy: its data is lost)." >&2' ERR
 
   if [ "${SKIP_KUBERNETES:-0}" = 1 ]; then
     step "Kubernetes cleanup skipped: check the load balancers and the volumes at the end"
@@ -240,6 +284,8 @@ down() {
     check_address "run: terraform -chdir=infra/terraform/platform apply, then down again"
     clean_cluster
   fi
+
+  save_database
 
   local i root state
   for ((i = ${#roots[@]} - 1; i >= 0; i--)); do
@@ -288,20 +334,23 @@ check() {
   look "EBS volumes" ec2 describe-volumes --query 'Volumes[].VolumeId'
   look "EBS snapshots" ec2 describe-snapshots --owner-ids self --query 'Snapshots[].SnapshotId'
   look "RDS instances" rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'
-  look "RDS snapshots" rds describe-db-snapshots --snapshot-type manual --query 'DBSnapshots[].DBSnapshotIdentifier'
+  look "RDS snapshots" rds describe-db-snapshots --snapshot-type manual \
+    --query "DBSnapshots[?!starts_with(DBSnapshotIdentifier, '$copy_prefix')].DBSnapshotIdentifier"
   look "temporary secrets" secretsmanager list-secrets --query "SecretList[?!(Tags[?Key=='project' && Value=='$project'] && Tags[?Key=='lifecycle' && Value=='persistent'])].Name"
   local retained
   retained=$(awstext secretsmanager list-secrets --query "SecretList[?Tags[?Key=='project' && Value=='$project'] && Tags[?Key=='lifecycle' && Value=='persistent']].Name")
   printf 'KEPT    persistent secrets (still billed): %s\n' "${retained:-none}"
   retained=$(awstext ecr describe-repositories --query 'repositories[].repositoryName')
   printf 'KEPT    image repositories of bootstrap (still billed): %s\n' "$(tr -s '\t\n' '  ' <<<"${retained:-none}")"
+  retained=$(copies)
+  printf 'KEPT    copy of the database (still billed): %s\n' "$(tr -s '\n' ' ' <<<"${retained:-none}")"
   look "EKS logs" logs describe-log-groups --log-group-name-prefix "$log_group" --query 'logGroups[].logGroupName'
 
   if [ "$remaining" = 1 ]; then
     printf '\nResources are still billed. Outside a session, delete them: bash infra/terraform/session.sh down\n'
     return 1
   fi
-  printf '\nNo temporary resources remain. Bootstrap (images included), security and the persistent KMS key and secrets remain, with ongoing costs.\n'
+  printf '\nNo temporary resources remain. Bootstrap (images included), security, the copy of the database and the persistent KMS key and secrets remain, with ongoing costs.\n'
 }
 
 work=$(mktemp -d)
