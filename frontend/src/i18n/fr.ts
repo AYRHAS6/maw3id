@@ -48,7 +48,7 @@ export const fr = {
   'common.minutes': '{n} min',
   'common.unlimited': 'illimité',
   'common.actionFailed': 'Action impossible',
-  'common.tagline': 'tiko · moins d’attente, plus d’attention',
+  'common.tagline': 'maw3id · moins d’attente, plus d’attention',
   'common.next': 'Continuer',
   'common.back': 'Retour',
 
@@ -234,7 +234,7 @@ export const fr = {
   'landing.steps.3.text': 'Le {counter} appelle le suivant, le {customer} voit son tour arriver.',
   'landing.types.eyebrow': 'POUR QUI',
   'landing.types.title': 'Les mêmes écrans, avec vos mots.',
-  'landing.types.lead': 'Choisissez votre type d’organisation : Tiko parle comme vous.',
+  'landing.types.lead': 'Choisissez votre type d’organisation : Maw3id parle comme vous.',
   'landing.types.name': '{typeName}',
   'landing.types.hint': '{typeHint}',
   'landing.types.words': 'Vos mots : {customers}, {counter}, {sites}',
@@ -247,7 +247,7 @@ export const fr = {
   'landing.cta.eyebrow': 'PRÊT À COMMENCER ?',
   'landing.cta.title': 'Votre espace est prêt en quelques minutes.',
   'landing.cta.text': 'Créez le compte administrateur, payez en ligne, puis affichez votre premier QR code.',
-  'landing.footer': '© Tiko · Moins d’attente, plus d’attention.',
+  'landing.footer': '© Maw3id · Moins d’attente, plus d’attention.',
 
   // ---------------------------------------------------------------- staff login
   'login.artEyebrow': 'ESPACE ÉTABLISSEMENT',
@@ -334,7 +334,7 @@ export const fr = {
   'org.banner.pastDue': 'Paiement en retard depuis le {due}. Votre accès reste complet. Sans paiement, il sera suspendu le {suspendOn}.',
   'org.banner.pay': 'Régler maintenant',
   'org.banner.suspendedUnpaid': 'Compte suspendu pour impayé : pas de nouveaux tickets ni rendez-vous. Le paiement réactive le compte automatiquement.',
-  'org.banner.suspendedManual': 'Compte suspendu par la plateforme. Un paiement ne le réactive pas : contactez le support Tiko.',
+  'org.banner.suspendedManual': 'Compte suspendu par la plateforme. Un paiement ne le réactive pas : contactez le support Maw3id.',
   'org.banner.chooseActive': 'Votre nouvelle offre a des limites plus basses. Choisissez les {sites} et les membres qui restent actifs ; les autres passent en lecture seule.',
   'org.banner.youReadOnly': 'Votre compte est en lecture seule depuis le changement d’offre. Vous pouvez consulter, pas agir.',
   'org.banner.siteReadOnly': 'Ce {site} est en lecture seule depuis le changement d’offre : consultation uniquement, fermé aux {customers}.',
@@ -550,7 +550,7 @@ export const fr = {
   'org.support.note': 'Chaque consultation du support est inscrite au journal d’audit de votre organisation.',
 
   // ---------------------------------------------------------------- public customer pages
-  'customer.footer': 'Tiko · Espace citoyen',
+  'customer.footer': 'Maw3id · Espace citoyen',
   'customer.unavailable.title': 'Service momentanément indisponible',
   'customer.unavailable.text': 'Ce service ne peut pas être utilisé pour le moment. Merci de vous adresser à l’accueil.',
   'customer.queue.openHours': 'Ouvert · {from}–{to}',
@@ -644,7 +644,7 @@ export const fr = {
   'customer.manage.cancelConfirm': 'Confirmer l’annulation',
 
   // ---------------------------------------------------------------- signup
-  'app.title': 'Tiko · files, tickets et rendez-vous',
+  'app.title': 'Maw3id · files, tickets et rendez-vous',
   'signup.stepsLabel': 'Étapes de l’inscription',
   'signup.stepOf': 'ÉTAPE {n} SUR {total}',
   'signup.step.type': 'Type',
@@ -702,7 +702,7 @@ export const fr = {
   'billing.fake.title': 'Paiement simulé',
   'billing.fake.text': 'Aucun prestataire de paiement n’est configuré (pas de clés Stripe) : rien n’est débité. Confirmer envoie à la plateforme l’événement signé qu’enverrait le prestataire.',
   'billing.fake.pay': 'Confirmer le paiement simulé',
-  'signup.payment.noRealCard': 'Vos données de carte sont saisies chez le prestataire, jamais chez Tiko.',
+  'signup.payment.noRealCard': 'Vos données de carte sont saisies chez le prestataire, jamais chez Maw3id.',
   'signup.payment.pay': 'Continuer vers le paiement',
   'signup.activating.title': 'Activation en cours…',
   'signup.activating.done': 'Compte activé',

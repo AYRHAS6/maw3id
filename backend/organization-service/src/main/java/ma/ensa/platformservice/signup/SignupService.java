@@ -221,7 +221,7 @@ public class SignupService {
         if (!"PENDING_PAYMENT".equals(state.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_PENDING_PAYMENT");
         }
-        return payments.startCheckout(organizationId, "Tiko " + state.plan() + " - premier mois",
+        return payments.startCheckout(organizationId, "Maw3id " + state.plan() + " - premier mois",
                 properties.publicUrl() + "/signup/activating", properties.publicUrl() + "/signup/payment");
     }
 

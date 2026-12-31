@@ -1,8 +1,10 @@
-/* Tiko v2 additions. Built on the existing theme tokens (index.css) and classes (tiko.css, workspace.css). */
+/* Maw3id v2 additions. Built on the existing theme tokens (index.css) and classes (tiko.css, workspace.css). */
 
 .brand-word { font-weight: 800; letter-spacing: -.06em; font-size: 22px; color: #122235; }
 .brand-word.dark { color: #f6faf8; }
 .brand-word > span { color: #1fa38a; }
+/* phone: the same button is right below, in the page */
+@media (max-width: 560px) { .landing-nav .nav-cta { display: none; } }
 
 /* status pills */
 .status-pill.tone-green { background: #e6f6ee; color: #258466; }

@@ -129,7 +129,7 @@ log "realm $REALM: citizen self-registration on, no realm roles"
 cat > "$TMP/frontend.json" <<EOF
 {
   "clientId": "frontend",
-  "name": "Tiko web",
+  "name": "Maw3id web",
   "enabled": true,
   "protocol": "openid-connect",
   "publicClient": true,
@@ -154,7 +154,7 @@ log "frontend client ensured"
 cat > "$TMP/backend.json" <<EOF
 {
   "clientId": "$BACKEND_CLIENT_ID",
-  "name": "Tiko api-gateway",
+  "name": "Maw3id api-gateway",
   "enabled": true,
   "protocol": "openid-connect",
   "publicClient": false,
@@ -176,7 +176,7 @@ fi
 cat > "$TMP/platform.json" <<EOF
 {
   "clientId": "$PLATFORM_CLIENT_ID",
-  "name": "Tiko platform (accounts)",
+  "name": "Maw3id platform (accounts)",
   "enabled": true,
   "protocol": "openid-connect",
   "publicClient": false,

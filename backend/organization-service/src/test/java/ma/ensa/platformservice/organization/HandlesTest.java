@@ -35,6 +35,7 @@ class HandlesTest {
         assertThat(Handles.isValid("fit.ma")).isFalse();
         assertThat(Handles.isValid("a--b")).isFalse();
         assertThat(Handles.isValid("api")).isFalse();
+        assertThat(Handles.isValid("maw3id")).isFalse();
         // the technical address org-<uuid> stays the UUID's, never a chosen handle
         assertThat(Handles.isValid("org-" + UUID.randomUUID().toString().substring(0, 36 - 4))).isFalse();
     }

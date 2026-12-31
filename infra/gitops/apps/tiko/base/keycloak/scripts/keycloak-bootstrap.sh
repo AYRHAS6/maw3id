@@ -73,7 +73,7 @@ unset smtp
 
 logout=''
 for origin in ${FRONTEND_ORIGINS//,/ }; do logout+="${logout:+##}$origin/##$origin/auth/return"; done
-frontend="{\"clientId\":\"frontend\",\"name\":\"Tiko web\",\"enabled\":true,\"protocol\":\"openid-connect\",\"publicClient\":true,\"standardFlowEnabled\":true,\"implicitFlowEnabled\":false,\"directAccessGrantsEnabled\":false,\"serviceAccountsEnabled\":false,\"frontchannelLogout\":true,\"rootUrl\":$(quote "${FRONTEND_ORIGINS%%,*}"),\"baseUrl\":\"/auth/return\",\"redirectUris\":$(list '/auth/return'),\"webOrigins\":$(list ''),\"attributes\":{\"pkce.code.challenge.method\":\"S256\",\"post.logout.redirect.uris\":$(quote "$logout")}}"
+frontend="{\"clientId\":\"frontend\",\"name\":\"Maw3id web\",\"enabled\":true,\"protocol\":\"openid-connect\",\"publicClient\":true,\"standardFlowEnabled\":true,\"implicitFlowEnabled\":false,\"directAccessGrantsEnabled\":false,\"serviceAccountsEnabled\":false,\"frontchannelLogout\":true,\"rootUrl\":$(quote "${FRONTEND_ORIGINS%%,*}"),\"baseUrl\":\"/auth/return\",\"redirectUris\":$(list '/auth/return'),\"webOrigins\":$(list ''),\"attributes\":{\"pkce.code.challenge.method\":\"S256\",\"post.logout.redirect.uris\":$(quote "$logout")}}"
 ensure_client frontend "$frontend"
 unset frontend
 for client in "$BACKEND_CLIENT_ID" "$PLATFORM_CLIENT_ID"; do

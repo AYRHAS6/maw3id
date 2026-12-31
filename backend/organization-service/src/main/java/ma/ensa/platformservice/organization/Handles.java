@@ -11,7 +11,7 @@ import java.util.UUID;
  */
 public final class Handles {
     private static final java.util.regex.Pattern FORMAT = java.util.regex.Pattern.compile("^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$");
-    private static final Set<String> RESERVED = Set.of("www", "api", "app", "auth", "admin", "tiko", "mail", "portal",
+    private static final Set<String> RESERVED = Set.of("www", "api", "app", "auth", "admin", "tiko", "maw3id", "mail", "portal",
             "static", "assets", "platform", "localhost", "keycloak", "login", "status", "support", "help", "docs");
 
     private Handles() { }

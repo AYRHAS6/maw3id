@@ -1,5 +1,5 @@
 /**
- * B2B showcase: what Tiko does for an organization, for which types, and the plans.
+ * B2B showcase: what Maw3id does for an organization, for which types, and the plans.
  * Plans come from the api (plan table), never from this file.
  */
 import { Link } from 'wouter';

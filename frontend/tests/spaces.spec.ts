@@ -33,8 +33,10 @@ async function api(page: BrowserContext) {
 
 test.beforeEach(({ context }) => api(context));
 
-test('the site presents Tiko and sends the staff to their own address', async ({ page }) => {
+test('the site presents Maw3id and sends the staff to their own address', async ({ page }) => {
   await page.goto(SITE + '/');
+  await expect(page).toHaveTitle(/^Maw3id/);
+  await expect(page.locator('body')).not.toContainText(/tiko/i);
   await expect(page.getByRole('link', { name: 'Créer votre espace' }).first()).toBeVisible();
   const opened = page.waitForEvent('popup');
   await page.getByRole('link', { name: 'Connexion' }).first().click();

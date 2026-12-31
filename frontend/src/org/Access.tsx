@@ -23,7 +23,7 @@ function OrganizationHome({ portal }: { portal: boolean }) {
   const resolved = useApi(api.tenantAtHost, []);
   if (resolved.data) return <PublicWorkspacePage slug={resolved.data.slug} />;
   if (portal) return <Landing />;
-  // an organization's address: never the Tiko home page, even when the organization cannot be served
+  // an organization's address: never the Maw3id home page, even when the organization cannot be served
   if (resolved.loading) return <main className="soft-card book-card"><p role="status">Recherche de l’organisation…</p></main>;
   return <main className="soft-card book-card" data-testid="organization-unavailable">
     {resolved.error instanceof ApiError && resolved.error.status === 404

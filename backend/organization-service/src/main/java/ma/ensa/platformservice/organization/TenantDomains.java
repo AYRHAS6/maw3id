@@ -20,6 +20,10 @@ import java.util.UUID;
 
 @RestController
 class TenantDomains {
+    /** The DNS TXT record that proves a domain: _maw3id.<domain>, with the value maw3id=<challenge>. */
+    private static final String TXT_NAME = "_maw3id.";
+    private static final String TXT_VALUE = "maw3id=";
+
     private final JdbcClient jdbc;
     private final TenantDatabase tenants;
     private final String domain;
@@ -115,13 +119,13 @@ class TenantDomains {
         if ("ACTIVE".equals(current.state())) return current;
         if (!hasTxt(current.dnsName(), current.dnsValue())) throw new ApiException(HttpStatus.CONFLICT, "DOMAIN_DNS_PENDING");
         jdbc.sql("UPDATE tenant_domain SET state='VERIFIED' WHERE organization_id=? AND host=? AND challenge::text=? AND state='PENDING'")
-                .params(organization, current.host(), current.dnsValue().substring(5)).update();
+                .params(organization, current.host(), current.dnsValue().substring(TXT_VALUE.length())).update();
         Domain verified = load(organization);
         if ("VERIFIED".equals(verified.state()) && edge.confirm(organization, verified.host(), verified.dnsValue())) {
             jdbc.sql("""
                     UPDATE tenant_domain SET state='ACTIVE' WHERE organization_id=? AND host=?
                       AND challenge::text=? AND state='VERIFIED'
-                    """).params(organization, verified.host(), verified.dnsValue().substring(5)).update();
+                    """).params(organization, verified.host(), verified.dnsValue().substring(TXT_VALUE.length())).update();
             return load(organization);
         }
         return verified;
@@ -136,7 +140,7 @@ class TenantDomains {
         var scope = new TenantContext("tenant-edge", "", "", "", "DOMAIN_EDGE", List.of(), false);
         var tenant = tenants.as(scope, host, () -> jdbc.sql("SELECT organization_id FROM tenant_domain WHERE host=? AND challenge=?")
                 .params(host,input.challenge()).query(UUID.class).optional());
-        if (tenant.isEmpty() || !edge.confirm(tenant.get(), host, "tiko=" + input.challenge())) {
+        if (tenant.isEmpty() || !edge.confirm(tenant.get(), host, TXT_VALUE + input.challenge())) {
             throw new ApiException(HttpStatus.CONFLICT, "CONFLICT");
         }
         int updated = tenants.as(scope, host, () -> jdbc.sql(
@@ -185,7 +189,7 @@ class TenantDomains {
 
     private Domain load(UUID id) {
         return jdbc.sql("SELECT host,state,challenge FROM tenant_domain WHERE organization_id=?").param(id)
-                .query((rs,row) -> new Domain(rs.getString(1), rs.getString(2), "_tiko." + rs.getString(1), "tiko=" + rs.getString(3)))
+                .query((rs,row) -> new Domain(rs.getString(1), rs.getString(2), TXT_NAME + rs.getString(1), TXT_VALUE + rs.getString(3)))
                 .optional().orElse(new Domain(null, "NONE", null, null));
     }
 
