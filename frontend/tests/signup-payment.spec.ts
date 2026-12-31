@@ -89,7 +89,6 @@ test('signup: real confirmation e-mail opened in another browser, then the payme
 
   await page.goto('/signup');
   await page.evaluate(() => localStorage.removeItem('tiko-signup'));
-  await page.getByRole('heading', { name: 'Agence' }).click();
   await page.getByRole('button', { name: 'Choisir' }).first().click();
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.locator('input[name=orgName]').fill(`Agence ${stamp}`);
