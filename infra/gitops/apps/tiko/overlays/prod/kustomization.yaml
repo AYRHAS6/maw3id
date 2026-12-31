@@ -60,7 +60,7 @@ images:
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
 
   - name: tiko/organization-service
-    newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
+    newTag: 01f552e045ec62395cd6740d57c35cfc5f52204b
 
   - name: tiko/queue-service
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
