@@ -37,7 +37,8 @@ data:
 
   # Payments: Stripe test mode when STRIPE_SECRET_KEY is set, otherwise the simulated provider
   PLATFORM_PAYMENTS_PROVIDER: "auto"
-  PLATFORM_PROVISIONAL_PRICES: ""
+  # provisional TEST prices, in centimes: Stripe cannot charge a plan without a price
+  PLATFORM_PROVISIONAL_PRICES: "ESSENTIEL:19900,PRO:49900,MULTI_SITES:99900"
 
   # Observability: traces are sent to Alloy (infra/gitops/observability)
   OTEL_SDK_DISABLED: "false"
