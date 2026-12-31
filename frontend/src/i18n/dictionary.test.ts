@@ -3,7 +3,7 @@
  * ALREADY_WAITING is removed: customers have no account, so the server cannot know "you already
  * hold a ticket"; the code had no use.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -35,8 +35,9 @@ describe('audit codes', () => {
     expect(orphans).toEqual([]);
   });
 
-  it('every code the server writes in the log has a sentence', () => {
-    const root = fileURLToPath(new URL('../../../backend/organization-service/src/main/java', import.meta.url));
+  // the image build has the frontend folder only; ci runs this with the whole repository
+  const root = fileURLToPath(new URL('../../../backend/organization-service/src/main/java', import.meta.url));
+  it.skipIf(!existsSync(root))('every code the server writes in the log has a sentence', () => {
     const written = new Set<string>();
     for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.java'))) {
       const source = readFileSync(join(root, file), 'utf8');
