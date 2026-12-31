@@ -52,6 +52,7 @@ Pas encore créés, à ajouter plus tard :
 `bootstrap` coûte environ 2 USD par mois (clés KMS de l'état et des images), plus 0,50 avec la zone DNS et 0,10
 par Go d'images ECR stockées (20 images au plus par service). Le certificat est gratuit.
 `security` (audit) coûte environ 1 USD par mois (clé KMS).
+La copie de la base gardée entre deux sessions est facturée comme du stockage de sauvegarde RDS.
 
 ## Avant la première session
 
@@ -82,20 +83,25 @@ Avec `make` (Linux, macOS) : `make -C infra/terraform up`, `check` ou `down`.
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `up` | crée le réseau et EKS, puis la base, lance le job qui crée les bases des services, ajoute l'entrée publique HTTPS si le certificat est prêt, puis installe Argo CD |
+| `up` | crée le réseau et EKS, puis la base à partir de la dernière copie, lance le job qui crée les bases des services, ajoute l'entrée publique HTTPS si le certificat est prêt, puis installe Argo CD |
 | `check` | liste ce qui est facturé en ce moment, sans rien modifier ; échoue s'il reste quelque chose |
-| `down` | supprime les applications Argo CD, les load balancers et les volumes, détruit la base, EKS et le réseau, puis lance `check` |
+| `down` | supprime les applications Argo CD, les load balancers et les volumes, copie la base, puis détruit la base, EKS et le réseau, puis lance `check` |
 
 `up` et `down` demandent de taper `yes`, puis appliquent sans autre question. Compter environ 30 minutes pour `up`
 et 20 à 30 minutes pour `down`.
 
-Les données de la base sont supprimées par `down`. Les images ECR restent : elles sont dans `bootstrap`, et les versions
+`down` copie la base dans un snapshot RDS (`tiko-session-<date>`) avant de la détruire, et le `up` suivant la restaure :
+organisations, comptes, rendez-vous et tickets sont retrouvés. Seule la dernière copie est gardée. Si la copie échoue,
+`down` s'arrête et la base reste. Sans copie, `up` crée une base vide. Les données de Grafana et les messages en attente
+dans RabbitMQ ne sont pas copiés. Les images ECR restent : elles sont dans `bootstrap`, et les versions
 écrites dans Git par les PR GitOps de la CI pointent toujours vers une image existante.
 
 ## En cas de problème
 
 - **`up` s'arrête :** ce qui est créé est facturé. Corriger et relancer `up`, ou lancer `down`.
 - **`down` s'arrête :** ce qui reste est facturé. Corriger et relancer `down`, qui reprend au même endroit.
+- **La copie de la base est impossible :** `SKIP_DATABASE_COPY=1` devant la commande détruit la base sans copie. Tout ce
+  qui a changé depuis la dernière copie est perdu.
 - **L'adresse IP a changé depuis `up` :** le script le détecte et donne la nouvelle. La mettre dans
   `platform/terraform.tfvars`, lancer `terraform -chdir=infra/terraform/platform apply`, puis relancer la commande. Si
   AWS répond `update in progress`, attendre quelques minutes et recommencer.

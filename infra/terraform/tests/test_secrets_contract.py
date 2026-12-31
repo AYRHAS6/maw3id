@@ -143,16 +143,28 @@ class SessionLifecycle(unittest.TestCase):
             shutil.copyfile(TERRAFORM / "secrets" / name, self.path / "secrets" / name)
         (self.path / "backend.hcl").write_text('bucket = "tiko-tfstate-111122223333"\n')
         (self.path / "platform/terraform.tfvars").write_text('api_allowed_cidrs = ["198.51.100.7/32"]\n')
-        self.env = dict(os.environ, AWS_PROFILE="test-only", SKIP_KUBERNETES="1", TEST_BIN=str(self.path / "bin"), TEST_CALLS=str(self.path / "calls"))
+        self.env = dict(os.environ, AWS_PROFILE="test-only", SKIP_KUBERNETES="1", TEST_BIN=str(self.path / "bin"), TEST_CALLS=str(self.path / "calls"),
+                        TEST_COPIES=str(self.path / "copies"))
         self.stub("aws", '''
 if [ "$1 $2" = "sts get-caller-identity" ]; then echo 111122223333
 elif [ "$1 $2" = "secretsmanager list-secret-version-ids" ]; then echo "${OPERATOR_VERSIONS:-1}"
 elif [[ "$*" == *"SecretList[?Tags"* ]]; then echo tiko/production/application
+elif [ "$1 $2" = "rds describe-db-instances" ]; then
+  # `up` and `down` ask for the state of one database, `check` for the names of all of them
+  if [[ "$*" == *DBInstanceStatus* ]]; then echo "${DATABASE:-}"; fi
+elif [ "$1 $2" = "rds describe-db-snapshots" ]; then
+  if [[ "$*" == *"[?starts_with"* ]] && [ -f "$TEST_COPIES" ]; then paste -s "$TEST_COPIES"; fi
+elif [ "$1" = rds ]; then
+  printf 'aws %s\\n' "$*" >> "$TEST_CALLS"
+  if [ -n "${FAIL_RDS:-}" ] && [[ "$*" == *"$FAIL_RDS"* ]]; then echo 'simulated RDS error' >&2; exit 1; fi
+  if [ "$2" = create-db-snapshot ]; then echo "${@: -1}" >> "$TEST_COPIES"; fi
 fi
 ''')
         self.stub("terraform", '''
 root=${1#-chdir=}; action=$2
-printf '%s %s\\n' "$root" "$action" >> "$TEST_CALLS"
+copy=''
+for argument in "$@"; do case $argument in snapshot_identifier=*) copy=" -var $argument" ;; esac; done
+printf '%s %s%s\\n' "$root" "$action" "$copy" >> "$TEST_CALLS"
 if [ "$action" = state ]; then
   if [ "${STATE_ERROR:-0}" = 1 ]; then echo 'Access denied' >&2; exit 1; fi
   if [ "${FRESH_STATE:-0}" = 1 ]; then echo 'No state file was found!' >&2; exit 1; fi
@@ -194,6 +206,80 @@ fi
         self.assertEqual([x for x in calls.splitlines() if x.endswith(" destroy")], ["gitops destroy", "edge destroy", "data destroy", "platform destroy", "network destroy"])
         self.assertNotIn("secrets destroy", calls)
         self.assertIn("KEPT    persistent secrets", result.stdout)
+
+    OLD_COPIES = "tiko-session-20260102-000000\ntiko-session-20260101-000000\n"
+
+    def test_down_copies_the_database_before_destroying_it_and_keeps_only_the_last_copy(self):
+        self.env["DATABASE"] = "available"
+        (self.path / "copies").write_text(self.OLD_COPIES, newline="\n")
+        result, calls = self.run_session("down")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        name = (self.path / "copies").read_text().splitlines()[-1]
+        self.assertRegex(name, r"^tiko-session-\d{8}-\d{6}$")
+        self.assertNotIn(name, self.OLD_COPIES)
+        stages = [
+            "aws rds wait db-instance-available --db-instance-identifier tiko",
+            f"aws rds create-db-snapshot --db-instance-identifier tiko --db-snapshot-identifier {name}",
+            f"aws rds wait db-snapshot-available --db-snapshot-identifier {name}",
+            "aws rds delete-db-snapshot --db-snapshot-identifier tiko-session-20260101-000000",
+            "aws rds delete-db-snapshot --db-snapshot-identifier tiko-session-20260102-000000",
+            "gitops destroy", "data destroy",
+        ]
+        positions = [calls.index(stage) for stage in stages]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn(f"delete-db-snapshot --db-snapshot-identifier {name}", calls)
+        self.assertRegex(result.stdout, rf"KEPT    copy of the database .*{name}")
+
+    def test_failed_copy_keeps_the_database_and_the_older_copies(self):
+        self.env["DATABASE"] = "available"
+        for failure in ("wait db-instance-available", "create-db-snapshot", "wait db-snapshot-available"):
+            with self.subTest(failure=failure):
+                self.env["FAIL_RDS"] = failure
+                (self.path / "copies").write_text(self.OLD_COPIES, newline="\n")
+                (self.path / "calls").unlink(missing_ok=True)
+                result, calls = self.run_session("down")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn(" destroy", calls)
+                self.assertNotIn("delete-db-snapshot", calls)
+
+    def test_older_copy_that_cannot_be_deleted_does_not_stop_the_teardown(self):
+        self.env.update(DATABASE="available", FAIL_RDS="delete-db-snapshot")
+        (self.path / "copies").write_text(self.OLD_COPIES, newline="\n")
+        result, calls = self.run_session("down")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("data destroy", calls)
+        self.assertIn("older copy tiko-session-20260101-000000 could not be deleted", result.stderr)
+
+    def test_teardown_run_again_without_a_database_keeps_the_copy(self):
+        for state in ("", "None", "deleting"):
+            with self.subTest(state=state):
+                self.env["DATABASE"] = state
+                (self.path / "copies").write_text(self.OLD_COPIES, newline="\n")
+                (self.path / "calls").unlink(missing_ok=True)
+                result, calls = self.run_session("down")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("aws rds", calls)
+
+    def test_database_is_destroyed_without_a_copy_only_on_request(self):
+        self.env.update(DATABASE="incompatible-restore", SKIP_DATABASE_COPY="1")
+        result, calls = self.run_session("down")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("aws rds", calls)
+        self.assertIn("SKIPPED", result.stdout)
+        self.assertIn("data destroy", calls)
+
+    def test_up_restores_the_last_copy(self):
+        (self.path / "copies").write_text(self.OLD_COPIES, newline="\n")
+        result, calls = self.run_session("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([x for x in calls.splitlines() if "snapshot_identifier" in x],
+                         ["data apply -var snapshot_identifier=tiko-session-20260102-000000"])
+
+    def test_up_without_a_copy_starts_an_empty_database(self):
+        result, calls = self.run_session("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("snapshot_identifier", calls)
+        self.assertIn("a new one will be empty", result.stdout)
 
     def test_migration_gate_stops_old_state_before_teardown(self):
         for resource in ('aws_kms_key.data', 'aws_kms_alias.data', 'aws_secretsmanager_secret.database["queue"]',

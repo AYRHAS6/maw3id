@@ -40,6 +40,12 @@ variable "instance_class" {
   default     = "db.t4g.micro"
 }
 
+variable "snapshot_identifier" {
+  description = "RDS snapshot a new database is restored from. Null: the database is empty. No effect on an existing database."
+  type        = string
+  default     = null
+}
+
 variable "backup_retention_days" {
   description = "Days of automated backups. Free Plan accounts are reported to refuse more than 1 (FreeTierRestrictionError)."
   type        = number

@@ -294,9 +294,11 @@ check "down finishes the work" "0 platform network" "$code $(calls destroy)"
 contains "down ends with the check" "No temporary resources remain" "$tmp/out"
 contains "persistent secret survived down" "tiko/production/application" "$tmp/out"
 contains "late EKS logs deleted" "ok      EKS logs" "$tmp/out"
+contains "the copy of the database is kept" "KEPT    copy of the database (still billed): tiko-session-" "$tmp/out"
 run down --yes
 check "down can be run again" "0 " "$code $(calls destroy)"
 run up --yes
+contains "the next session restores the copy" "-var snapshot_identifier=tiko-session-" "$tmp/calls"
 SKIP_KUBERNETES=1 run down --yes
 check "unreachable cluster: everything is still destroyed" "0 gitops edge data platform network" "$code $(calls destroy)"
 contains "unreachable cluster: its controller is forgotten first" "forget edge helm_release.controller" "$tmp/calls"
