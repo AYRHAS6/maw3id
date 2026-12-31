@@ -83,7 +83,7 @@ export type Queue = {
 };
 export type QueueInput = Pick<Queue, 'name' | 'prefix' | 'counter' | 'avgServiceMinutes'>;
 
-export type { LiveAppointment, LiveQueue, LiveTicket, WeeklyHours } from './api-server';
+export type { LiveAppointment, LiveTicket, WeeklyHours } from './api-server';
 
 export type TicketStatus = 'WAITING' | 'CALLED' | 'IN_SERVICE' | 'SERVED' | 'NO_SHOW' | 'CANCELLED';
 export type Ticket = {
@@ -389,7 +389,6 @@ export const api = {
   saveWorkspaceAddress: server.saveWorkspaceAddress,
   tenantAtHost: server.tenantAtHost,
   citizenTickets: server.citizenTickets,
-  takeCitizenTicket: server.takeCitizenTicket,
   tenantDomain: server.tenantDomain,
   saveTenantDomain: server.saveTenantDomain,
   verifyTenantDomain: server.verifyTenantDomain,
@@ -398,8 +397,6 @@ export const api = {
   acceptInvite: server.acceptInvite,
   sendStaffInvite: server.sendStaffInvite,
   publicWorkspaceQueues: server.publicWorkspaceQueues,
-  liveQueue: server.liveQueue,
-  takeLiveTicket: server.takeLiveTicket,
   liveTicket: server.liveTicket,
   cancelLiveTicket: server.cancelLiveTicket,
 

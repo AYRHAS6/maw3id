@@ -1,6 +1,6 @@
 /**
  * Browser test of the citizen journey against the RUNNING Docker Compose stack, at an organization's
- * own address: sign in, find how to book from "Mes rendez-vous", book the first free slot (the form
+ * own address: sign in, go from "Mes rendez-vous" to "Prestations", book the first free slot (the form
  * opens on the first day that has one), see the appointment in "Mes rendez-vous".
  *
  * Needs the accounts written by `python scripts/e2e/scenario.py` (.env.e2e-accounts.json, gitignored):
@@ -30,15 +30,14 @@ test('a citizen books from the organization address', async ({ page }) => {
   await page.locator('#password').fill(accounts.password);
   await page.locator('#kc-login').click();
 
-  // "Mes rendez-vous" leads to booking
-  const book = page.getByTestId('book-appointment');
-  await expect(book).toBeVisible({ timeout: 15_000 });
+  // "Mes rendez-vous" only lists them: booking starts from "Prestations"
+  await expect(page.getByTestId('my-bookings')).toBeVisible({ timeout: 15_000 });
   const before = await page.locator('main').innerText();
-  await book.click();
+  await page.getByRole('navigation', { name: 'Espace citoyen' }).getByRole('link', { name: 'Prestations' }).click();
   await expect(page).toHaveURL(/\/citizen\/services$/);
   await expect(page.getByRole('navigation', { name: 'Espace citoyen' }).locator('[aria-current="page"]')).toHaveText('Prestations');
-  // signed in: not invited to sign in again
-  await expect(page.getByTestId('my-space')).toHaveText('Mon espace', { timeout: 15_000 });
+  // signed in: the profile icon, at the top right
+  await expect(page.getByTestId('profile')).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('link', { name: 'Prendre rendez-vous' }).first().click();
   // the way back leads to the services the booking started from, not to the queue's ticket page
@@ -87,7 +86,7 @@ test('after the entrance QR code, an appointment that is not due yet says when a
   await page.locator('#username').fill(accounts.resident);
   await page.locator('#password').fill(accounts.password);
   await page.locator('#kc-login').click();
-  await expect(page.getByTestId('book-appointment')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('my-bookings')).toBeVisible({ timeout: 15_000 });
   // (the proof is only checked when the arrival is confirmed)
   await page.goto(accounts.residentAddress + '/citizen?proof=ScanTestProof_0123456789');
   // each booked appointment either offers the confirmation (due now) or says when it opens: never nothing

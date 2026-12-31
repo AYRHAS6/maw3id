@@ -3,8 +3,8 @@
  * PKCE S256). Keycloak only says WHO the user is; the organization, role and sites come from the
  * platform database through the api-gateway (GET /api/platform/me).
  *
- * Keycloak is started lazily, the first time a call needs a token: public pages (landing, signup
- * before login, customer pages) never talk to it.
+ * Keycloak is started lazily, the first time a page needs to know who is there: the site (landing,
+ * signup before login) never talks to it.
  */
 import Keycloak from 'keycloak-js';
 import { currentSpace } from './spaces';
@@ -37,12 +37,16 @@ export async function accessToken(): Promise<string | null> {
   return keycloak.token ?? null;
 }
 
-/** The signed-in person's name from their Keycloak token (null when unknown or nobody is signed in). */
-export function signedInName(): string | null {
-  const claims = keycloak.tokenParsed as { name?: string; given_name?: string; family_name?: string } | undefined;
-  const name = claims?.name ?? [claims?.given_name, claims?.family_name].filter(Boolean).join(' ');
-  return name?.trim() || null;
+/** The signed-in person from their Keycloak token (null when nobody is signed in). */
+export function signedInPerson(): { name: string | null; email: string | null } | null {
+  const claims = keycloak.tokenParsed as { name?: string; given_name?: string; family_name?: string; email?: string } | undefined;
+  if (!claims) return null;
+  const name = claims.name ?? [claims.given_name, claims.family_name].filter(Boolean).join(' ');
+  return { name: name.trim() || null, email: claims.email?.trim() || null };
 }
+
+/** Their name only (null when unknown or nobody is signed in). */
+export const signedInName = () => signedInPerson()?.name ?? null;
 
 /** Sends the user to the Keycloak sign-in page, then back to `path`. */
 function internalRedirect(path: string) {

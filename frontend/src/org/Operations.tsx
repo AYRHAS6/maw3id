@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
+import { Settings2 } from 'lucide-react';
 import { Link } from 'wouter';
 import { api, type CounterDefinition, type ServiceDefinition } from '../api';
 import { useLiveUpdates } from '../shared/use-live-updates';
 import { useApi } from '../shared/use-api';
-import { ErrorNote } from '../shared/ui';
+import { ErrorNote, Pill } from '../shared/ui';
 import { useOrg } from './OrgSpace';
 import { OrganizationResourcesPage } from './OrganizationResources';
 import { TIME_ZONE } from '../clock';
@@ -12,6 +13,7 @@ const tabs = [
   ['supervision', 'Supervision'], ['counters', 'Guichets'], ['services', 'Prestations'], ['sharing', 'Mutualisation'],
 ] as const;
 type Status = 'Occupé' | 'Réservé' | 'En maintenance' | 'Fermé' | 'Disponible' | 'En pause';
+const TONES: Record<Status, 'green' | 'amber' | 'gray'> = { Disponible: 'green', Occupé: 'amber', Réservé: 'amber', 'En pause': 'amber', 'En maintenance': 'amber', Fermé: 'gray' };
 
 export function OperationsPage({ tab }: { tab?: string }) {
   const { session } = useOrg();
@@ -60,23 +62,29 @@ function Supervision() {
       <div><strong>{rows.filter(row => row.current).length}</strong><span>Appels et prises en charge</span></div>
       <div><strong>{missing.length}</strong><span>Prestations sans couverture</span></div>
     </div>
-    <p className="muted">Actualisé à {new Date(data.checkedAt).toLocaleTimeString('fr-FR', { timeZone: TIME_ZONE })}</p>
-    <label className="appointment-field">État du guichet
+    <div className="list-head">
+    <label className="field">État du guichet
       <select value={filter} onChange={event => setFilter(event.target.value as Status | '')}>
         <option value="">Tous les états</option>
         {(['Disponible', 'Réservé', 'Occupé', 'En pause', 'En maintenance', 'Fermé'] as const).map(status => <option key={status}>{status}</option>)}
       </select>
     </label>
+    <p className="muted">Actualisé à {new Date(data.checkedAt).toLocaleTimeString('fr-FR', { timeZone: TIME_ZONE })}</p>
+    </div>
     {!rows.length && <p>Aucun guichet configuré.</p>}
     {rows.length > 0 && !rows.some(row => !filter || row.status === filter) && <p>Aucun guichet dans cet état.</p>}
-    {rows.filter(row => !filter || row.status === filter).map(({ station, current, status, elapsed }) => <article className="public-link-row" key={station.id}>
-      <strong>{station.code} · {station.name}</strong><span>{status}</span>
-      {current && <span>{current.serviceName} · Ticket {current.code} · {elapsed == null ? 'Durée indisponible' : elapsed + ' min'}</span>}
-      {session.user.role === 'ORG_ADMIN' && <Link className="text-link" href={'/app/operations/counters?id=' + station.id}>Configuration</Link>}
+    {rows.filter(row => !filter || row.status === filter).map(({ station, current, status, elapsed }) => <article className="list-row" key={station.id}>
+      <div className="list-row-main"><h3>{station.name} <small>{station.code}</small></h3>
+        {current && <p>{current.serviceName} · Ticket {current.code} · {elapsed == null ? 'Durée indisponible' : elapsed + ' min'}</p>}</div>
+      <Pill tone={TONES[status]}>{status}</Pill>
+      {session.user.role === 'ORG_ADMIN' && <Link className="btn-light" href={'/app/operations/counters?id=' + station.id}><Settings2 size={16} /> Configurer</Link>}
     </article>)}
-    {missing.map(service => <p key={service.id}>{service.name} · {service.queueCode ? 'Aucun guichet actif associé' : 'Aucune file associée'}
-      {session.user.role === 'ORG_ADMIN' && <> · <Link className="text-link" href={'/app/operations/services?id=' + service.id}>Configurer</Link></>}
-    </p>)}
+    {missing.length > 0 && <h3 className="list-title">Prestations sans couverture</h3>}
+    {missing.map(service => <article className="list-row" key={service.id}>
+      <div className="list-row-main"><h3>{service.name}</h3></div>
+      <Pill tone="amber">{service.queueCode ? 'Aucun guichet actif associé' : 'Aucune file associée'}</Pill>
+      {session.user.role === 'ORG_ADMIN' && <Link className="btn-light" href={'/app/operations/services?id=' + service.id}><Settings2 size={16} /> Configurer</Link>}
+    </article>)}
   </section>;
 }
 
@@ -149,6 +157,6 @@ function SharingGrid({ counters, services, available, reload }: { counters: Coun
     <ErrorNote error={error} />
     {error != null && <p>Les choix sont conservés. Réessayez après l’actualisation.</p>}
     <p role="status">{saved ? 'Associations enregistrées.' : pending ? 'Modifications à enregistrer.' : ''}</p>
-    <button className="btn-dark" onClick={() => void save()} disabled={!pending || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+    <div className="button-row"><button className="btn-dark" onClick={() => void save()} disabled={!pending || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button></div>
   </section>;
 }

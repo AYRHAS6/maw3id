@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { ApiError, api, type LiveAppointment } from '../api';
 import { http } from '../http';
-import { login, logout, registerCitizen } from '../auth';
+import { login, registerCitizen } from '../auth';
 import { formatDate, formatTime, useT } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { addDays, dayOf, today } from '../clock';
-import { ConfirmDialog, ErrorNote, Modal } from '../shared/ui';
-import { CustomerShell, LiveBookingPage, LiveQueuePage } from './CustomerPages';
+import { ConfirmDialog, ErrorNote, Modal, Pill } from '../shared/ui';
+import { CustomerShell, LiveBookingPage } from './CustomerPages';
 
 import { CitizenNavigation } from './CitizenDirectory';
 
@@ -46,14 +46,7 @@ function selectCitizenTenant() {
   if (org && /^org-[a-f0-9-]{36}$/.test(org)) sessionStorage.setItem('tiko.citizen-tenant', org.slice(4));
 }
 
-export function CitizenTicketArrivalPage({ code }: { code: string }) {
-  selectCitizenTenant();
-  const profile = useApi(api.citizenMe, []);
-  if (!profile.data) return <AccountRequired path={window.location.pathname + window.location.search}
-    loading={profile.loading} error={profile.error} current="arrival" />;
-  return <LiveQueuePage key={code} code={code} authenticated />;
-}
-
+/** Also what the QR code of a queue opens: a customer books an appointment, never takes a ticket alone. */
 export function CitizenBookingPage({ code }: { code: string }) {
   selectCitizenTenant();
   const profile = useApi(api.citizenMe, []);
@@ -68,10 +61,10 @@ export function CitizenPage() {
   const proof = new URLSearchParams(window.location.search).get('proof');
   if (!profile.data) return <AccountRequired path={'/citizen' + window.location.search}
     loading={profile.loading} error={profile.error} />;
-  return <CitizenAppointments email={profile.data.email} proof={proof} />;
+  return <CitizenAppointments proof={proof} />;
 }
 
-function CitizenAppointments({ email, proof }: { email: string; proof: string | null }) {
+function CitizenAppointments({ proof }: { proof: string | null }) {
   const t = useT();
   const [, navigate] = useLocation();
   const bookings = useApi(api.citizenBookings, []);
@@ -103,21 +96,20 @@ function CitizenAppointments({ email, proof }: { email: string; proof: string | 
 
   return <CustomerShell demo={false}>
     <CitizenNavigation current={proof ? 'arrival' : 'appointments'} />
-    <section className="soft-card book-card booking-form">
+    <section className="soft-card book-card" data-testid="my-bookings">
       <h1>{t('customer.citizen.bookings')}</h1>
-      <p>{email}</p>
-      {!proof && <Link href="/citizen/services" className="btn-dark" data-testid="book-appointment">{t('customer.citizen.book')}</Link>}
-      <button className="btn-light" onClick={logout}>{t('customer.citizen.logout')}</button>
       {proof && <p>{t('customer.citizen.chooseArrival')}</p>}
       {bookings.loading && <p>{t('common.loading')}</p>}
       {bookings.data?.length === 0 && <p>{t('customer.citizen.noBookings')}</p>}
       <ErrorNote error={error ?? bookings.error} />
       {bookings.data?.map(booking => {
         const open = booking.status === 'BOOKED' && !booking.ticketId;
-        return <article key={booking.id} className="soft-card book-card">
-          {booking.serviceName && <h2>{booking.serviceName}</h2>}
-          <p>{formatDate(booking.startsAt)} <strong>{formatTime(booking.startsAt)}</strong></p>
-          <p>{t(('appointment.status.' + booking.status) as 'appointment.status.BOOKED')}</p>
+        return <article key={booking.id} className="list-row">
+          <div className="list-row-main">
+            {booking.serviceName && <h2>{booking.serviceName}</h2>}
+            <p>{formatDate(booking.startsAt)} <strong>{formatTime(booking.startsAt)}</strong></p>
+          </div>
+          <Pill tone={booking.status === 'BOOKED' ? 'green' : 'gray'}>{t(('appointment.status.' + booking.status) as 'appointment.status.BOOKED')}</Pill>
           {booking.ticketId && <Link href={'/ticket/' + booking.ticketId} className="btn-light">{t('customer.manage.openTicket')}</Link>}
           {open && proof && Math.abs(Date.parse(booking.startsAt) - Date.now()) <= 15 * 60 * 1000 &&
             <button className="btn-dark" disabled={busy} onClick={() => void act(booking.id, true)}>{t('customer.arrival.confirm')}</button>}
@@ -131,16 +123,16 @@ function CitizenAppointments({ email, proof }: { email: string; proof: string | 
         </article>;
       })}
     </section>
-    {!proof && <section className="soft-card book-card">
-      <h2>Mes tickets</h2>
+    {!proof && <section className="soft-card book-card" data-testid="my-tickets">
+      <h1>Mes tickets</h1>
       <ErrorNote error={tickets.error} />
-      {tickets.data?.map(ticket => <article className="public-link-row" key={ticket.id}>
-        <span>{ticket.code} · {formatDate(ticket.createdAt)}</span>
+      {tickets.data?.map(ticket => <article className="list-row" key={ticket.id}>
+        <div className="list-row-main"><h2>{ticket.code}</h2><p>{formatDate(ticket.createdAt)}</p></div>
         <Link className="btn-light" href={'/ticket/' + ticket.id}>Suivre le ticket</Link>
       </article>)}
       {tickets.data?.length === 0 && bookings.data && !bookings.data.some(booking => booking.ticketId) && <p>Aucun ticket associé à vos rendez-vous.</p>}
-      {bookings.data?.filter(booking => booking.ticketId).map(booking => <article className="public-link-row" key={booking.id}>
-        <span>{booking.serviceName ?? 'Rendez-vous'} · {formatDate(booking.startsAt)}</span>
+      {bookings.data?.filter(booking => booking.ticketId).map(booking => <article className="list-row" key={booking.id}>
+        <div className="list-row-main"><h2>{booking.serviceName ?? 'Rendez-vous'}</h2><p>{formatDate(booking.startsAt)}</p></div>
         <Link className="btn-light" href={'/ticket/' + booking.ticketId}>Suivre le ticket</Link>
       </article>)}
     </section>}

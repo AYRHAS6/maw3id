@@ -1,3 +1,4 @@
+import { CalendarClock, Plus } from 'lucide-react';
 import { Link } from 'wouter';
 import { useEffect, useRef, useState } from 'react';
 import { api, type CounterDefinition, type ServiceDefinition, type WorkspaceAgent } from '../api';
@@ -109,33 +110,35 @@ export function OrganizationResourcesPage({ section }: { section: 'services' | '
 
   return <>
     {!editor && <ErrorNote error={error ?? resources.error} />}
-    {section === 'services' && <section className="soft-card book-card">
-      <h2>{t('org.resources.services')}</h2>
-      <Link className="btn-light" href="/app/workspace?calendar=1">Gérer les créneaux de réservation</Link>
-      <button className="btn-dark" onClick={() => open({ type: 'service' })}>{t('org.resources.addService')}</button>
-      {services.map(row => <article className={'public-link-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
-        <h3>{row.name} <small>{row.code}</small></h3>
+    {section === 'services' && <section className="soft-card book-card list-card">
+      <header className="list-head"><h2>{t('org.resources.services')}</h2>
+        <div className="button-row">
+          <Link className="btn-light" href="/app/workspace?calendar=1"><CalendarClock size={16} /> Gérer les créneaux de réservation</Link>
+          <button className="btn-dark" onClick={() => open({ type: 'service' })}><Plus size={16} /> {t('org.resources.addService')}</button>
+        </div></header>
+      {services.map(row => <article className={'list-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
+        <div className="list-row-main"><h3>{row.name} <small>{row.code}</small></h3></div>
         {active(row.active)}
         {row.active && !row.queueCode && <button className="outline-action" disabled={busy} onClick={() => void mutate(() => api.ensureServiceQueue(row.id))}>{t('org.queues.create')}</button>}
         <button className="btn-light" onClick={() => open({ type: 'service', row })}>{t('org.sites.edit')}</button>
         {row.active && <button className="outline-action" onClick={() => setDeactivate({ type: 'service', id: row.id })}>{t('org.resources.disable')}</button>}
       </article>)}
     </section>}
-    {section === 'counters' && <section className="soft-card book-card">
-      <h2>{t('org.resources.counters')}</h2>
-      <button className="btn-dark" onClick={() => open({ type: 'counter' })}>{t('org.resources.addCounter')}</button>
-      {counters.map(row => <article className={'public-link-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
-        <div><h3>{row.name} <small>{row.code}</small></h3>
+    {section === 'counters' && <section className="soft-card book-card list-card">
+      <header className="list-head"><h2>{t('org.resources.counters')}</h2>
+        <div className="button-row"><button className="btn-dark" onClick={() => open({ type: 'counter' })}><Plus size={16} /> {t('org.resources.addCounter')}</button></div></header>
+      {counters.map(row => <article className={'list-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
+        <div className="list-row-main"><h3>{row.name} <small>{row.code}</small></h3>
           <p>{services.filter(service => row.serviceIds.includes(service.id)).map(service => service.name).join(', ')}</p></div>
         {row.active && row.maintenance ? <Pill tone="amber">{t('org.resources.maintenance')}</Pill> : active(row.active)}
         <button className="btn-light" onClick={() => open({ type: 'counter', row })}>{t('org.sites.edit')}</button>
         {row.active && <button className="outline-action" onClick={() => setDeactivate({ type: 'counter', id: row.id })}>{t('org.resources.disable')}</button>}
       </article>)}
     </section>}
-    {section === 'agents' && <section className="soft-card book-card">
-      <h2>{t('org.resources.agents')}</h2>
-      {agents.map(row => <article className={'public-link-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
-        <h3>{row.name}</h3>{active(row.active)}
+    {section === 'agents' && <section className="soft-card book-card list-card">
+      <header className="list-head"><h2>{t('org.resources.agents')}</h2></header>
+      {agents.map(row => <article className={'list-row' + (row.id === linkedId ? ' resource-highlight' : '')} key={row.id}>
+        <div className="list-row-main"><h3>{row.name}</h3></div>{active(row.active)}
         <button className="btn-light" onClick={() => open({ type: 'agent', row })}>{t('org.resources.assign')}</button>
       </article>)}
     </section>}

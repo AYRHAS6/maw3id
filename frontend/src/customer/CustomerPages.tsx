@@ -17,6 +17,8 @@ import { Brand, ConfirmDialog, ErrorNote, Pill, PrototypeTag } from '../shared/u
 import { CitizenNavigation } from './CitizenDirectory';
 import { workspaceTheme } from '../shared/workspace-theme';
 import { tenantHost, type TenantHost } from './tenant-host';
+import { ProfileMenu } from './ProfileMenu';
+import { currentSpace } from '../spaces';
 
 /** The organization a citizen page speaks for: its own name and logo, never the provider's. */
 function OrganizationMark({ organization }: { organization: Pick<TenantHost, 'name' | 'logoUrl'> }) {
@@ -34,11 +36,13 @@ export function CustomerShell({ children, demo = true, color, organization }: {
   const host = useApi(() => demo ? Promise.resolve(null) : tenantHost(), [demo]);
   const owner = organization ?? host.data ?? undefined;
   const neutral = !demo && (owner != null || host.loading);
+  // the site and the staff address have no customer of their own
+  const hasProfile = currentSpace() === 'organization' || currentSpace() === 'all';
   // the browser tab names the organization too
   useEffect(() => { if (owner?.name) document.title = owner.name; }, [owner?.name]);
   return (
     <div className="client-app" {...workspaceTheme(color ?? host.data?.color)}>
-      <header className="client-top">{owner ? <OrganizationMark organization={owner} /> : !neutral && <Brand />}{demo && <PrototypeTag />}</header>
+      <header className="client-top">{owner ? <OrganizationMark organization={owner} /> : !neutral && <Brand />}{demo ? <PrototypeTag /> : hasProfile && <ProfileMenu />}</header>
       <main className="client-main customer-main">{children}</main>
       <footer className="customer-foot">{owner ? owner.name : neutral ? '' : t('customer.footer')}</footer>
     </div>
@@ -134,61 +138,6 @@ export function LiveTicketPage({ id }: { id: string }) {
     </section>
   </CustomerShell>;
   return <TicketContent key={id} ticket={ticket.data} demo={false} />;
-}
-
-function walkInRequestId() {
-  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-}
-
-export function LiveQueuePage({ code, authenticated = false }: { code: string; authenticated?: boolean }) {
-  const [requestId] = useState(walkInRequestId);
-  const t = useT();
-  const [, navigate] = useLocation();
-  const { data: queue, error: loadError } = useApi(() => api.liveQueue(code), [code]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-
-  if (!queue) return <Loading error={loadError} demo={false} />;
-  if (!queue.available) return <Unavailable demo={false} />;
-  const proof = new URLSearchParams(window.location.search).get('proof') ?? undefined;
-  const missingArrival = queue.arrivalRequired && !proof;
-
-  async function take(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    setBusy(true);
-    setError(null);
-    try {
-      const name = String(fields.get('name') ?? '');
-      const ticket = authenticated ? await api.takeCitizenTicket(code,name,proof,requestId)
-        : await api.takeLiveTicket(code,name,String(fields.get('email') ?? ''),proof,requestId);
-      navigate(`/ticket/${ticket.id}`);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <CustomerShell demo={false} color={queue.color}>
-      <form className="soft-card queue-picker" onSubmit={take}>
-        <h1>{queue.queueName}</h1>
-        <p>{t('customer.queue.people', { n: queue.waiting })} · {queue.estimatedWaitMinutes == null ? 'Estimation indisponible' : t('common.minutes', { n: queue.estimatedWaitMinutes })}</p>
-        <label className="appointment-field">{t('customer.queue.nameLabel')}<input name="name" maxLength={80} /></label>
-        {!authenticated && <label className="appointment-field">{t('customer.queue.emailOptional')}<input name="email" type="email" maxLength={254} /></label>}
-        {!queue.open && <p role="alert">{t('error.QUEUE_CLOSED')}</p>}
-        {missingArrival && <p>{t('customer.arrival.scanRequired')}</p>}
-        <ErrorNote error={error} />
-        {queue.appointmentEnabled !== false && <Link href={'/queue/' + code + '/book'} className="btn-light">{t('customer.queue.book')}</Link>}
-        <button className="btn-dark full-width" disabled={busy || !queue.open || missingArrival}>{t(busy ? 'common.wait' : 'customer.queue.take')}</button>
-      </form>
-    </CustomerShell>
-  );
 }
 
 export function LiveBookingPage({ code, citizenEmail }: { code: string; citizenEmail?: string }) {
@@ -319,18 +268,14 @@ export function LiveManagePage({ token }: { token: string }) {
 
 /**
  * The entrance QR code: the citizen confirms the arrival with the account the appointment was booked
- * with (every booking needs one), or takes a ticket without appointment.
+ * with (every booking needs one). A visitor without appointment asks the staff for a ticket.
  */
 export function LiveArrivalPage({ proof }: { proof: string }) {
   const t = useT();
-  const organization = new URLSearchParams(window.location.search).get('organization');
-  const publicWorkspace = organization && /^org-[0-9a-f-]{36}$/.test(organization)
-    ? '/o/' + organization + '?proof=' + encodeURIComponent(proof) : null;
   return <CustomerShell demo={false}>
     <section className="soft-card book-card booking-form">
       <h1>{t('customer.arrival.title')}</h1>
       <Link href={'/citizen?proof=' + encodeURIComponent(proof)} className="btn-dark">{t('customer.citizen.arriveWithAccount')}</Link>
-      {publicWorkspace && <Link href={publicWorkspace} className="btn-light">{t('customer.arrival.walkIn')}</Link>}
     </section>
   </CustomerShell>;
 }
