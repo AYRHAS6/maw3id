@@ -63,7 +63,7 @@ images:
     newTag: a7f51d4f15e408d1b78f24244d9653a012bba701
 
   - name: tiko/queue-service
-    newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
+    newTag: ff17b0bc5029af56d5aad4db856eb90f00b1af96
 
   - name: tiko/ticket-service
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
