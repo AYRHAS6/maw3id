@@ -1,19 +1,17 @@
 /**
- * B2B showcase: what Maw3id does for an organization, for which types, and the plans.
+ * B2B showcase: what Maw3id does for an organization, for whom, and the plans.
  * Plans come from the api (plan table), never from this file.
  */
 import { Link } from 'wouter';
-import { ArrowDown, ArrowRight, Bell, Building2, Check, Clock3, Landmark, QrCode, Stethoscope, Users, type LucideIcon } from 'lucide-react';
-import { OPTIONAL_MODULES, ORG_TYPES, api, type OrgType, type Plan } from '../api';
+import { ArrowDown, ArrowRight, Bell, Check, Clock3, Landmark, QrCode, Users } from 'lucide-react';
+import { OPTIONAL_MODULES, api, type Plan } from '../api';
 import { VocabularyProvider, translate, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { SpaceLink } from '../shared/SpaceLink';
 import { Brand, LockedBadge, lowestPlanWith, planName } from '../shared/ui';
 
-const TYPE_ICONS: Record<OrgType, LucideIcon> = { clinic: Stethoscope, agency: Building2, counter: Landmark };
-
 export function Landing() {
-  // the showcase speaks of "clients"; each type card below uses its own words
+  // the showcase speaks of "clients"
   return <VocabularyProvider type="agency"><LandingContent /></VocabularyProvider>;
 }
 
@@ -73,18 +71,13 @@ function LandingContent() {
         <div className="wide-shell">
           <div className="section-intro"><div className="label">{t('landing.types.eyebrow')}</div><h2>{t('landing.types.title')}</h2><p>{t('landing.types.lead')}</p></div>
           <div className="type-grid">
-            {ORG_TYPES.map(type => {
-              const Icon = TYPE_ICONS[type];
-              const w = (key: TKey) => translate(type, key);
-              return (
-                <article className="type-card" key={type}>
-                  <span className="type-icon"><Icon size={22} /></span>
-                  <h3>{w('landing.types.name')}</h3>
-                  <p>{w('landing.types.hint')}</p>
-                  <div className="type-words">{w('landing.types.words')}</div>
-                </article>
-              );
-            })}
+            <article className="type-card">
+              <span className="type-icon"><Landmark size={22} /></span>
+              <div>
+                <h3>{translate('counter', 'landing.types.name')}</h3>
+                <p>{translate('counter', 'landing.types.hint')}</p>
+              </div>
+            </article>
           </div>
         </div>
       </section>
@@ -116,11 +109,11 @@ function LandingContent() {
   );
 }
 
-/** One plan of the plan table. Also used by the signup flow. */
+/** One plan of the plan table: the same card on the showcase (read only) and in the signup flow (onSelect). */
 export function PlanCard({ plan, all, featured = false, selected = false, onSelect }: { plan: Plan; all: Plan[]; featured?: boolean; selected?: boolean; onSelect?: () => void }) {
   const t = useT();
-  // modules of the other plans that this one lacks, plus SMS which no plan has yet
-  const missing = OPTIONAL_MODULES.filter(m => !plan.modules.includes(m));
+  // modules of the other plans that this one lacks; SMS is not offered yet
+  const missing = OPTIONAL_MODULES.filter(m => m !== 'SMS' && !plan.modules.includes(m));
   const lower = all.filter(p => p.rank < plan.rank).sort((a, b) => b.rank - a.rank)[0];
   const extra = plan.modules.filter(m => !lower?.modules.includes(m));
   return (
@@ -129,15 +122,12 @@ export function PlanCard({ plan, all, featured = false, selected = false, onSele
       <p>{t(`plan.${plan.code}.tagline` as TKey)}</p>
       <div className="price">{plan.monthlyPrice === null ? t('plan.priceTbc') : t('plan.pricePerMonth', { price: plan.monthlyPrice })}</div>
       <div className="plan-rule" />
-      <div className="plan-feature"><Check size={15} /> {plan.maxSites === null ? t('plan.unlimitedSites') : plan.maxSites === 1 ? t('plan.limitSites', { n: 1 }) : t('plan.limitSitesMany', { n: plan.maxSites })}</div>
       <div className="plan-feature"><Users size={15} /> {plan.maxStaff === null ? t('plan.unlimitedStaff') : t('plan.limitStaff', { n: plan.maxStaff })}</div>
       <div className="plan-feature"><Check size={15} /> {t('plan.base')}</div>
       {lower && extra.length > 0 && <div className="plan-feature plan-plus">{t('landing.plans.plus', { plan: planName(t, lower.code) })}</div>}
       {extra.map(m => <div className="plan-feature" key={m}><Check size={15} /> {t(`module.${m}` as TKey)}</div>)}
       {missing.map(m => <div className="plan-feature plan-missing" key={m}><span>{t(`module.${m}` as TKey)}</span><LockedBadge plan={lowestPlanWith(m, all)} /></div>)}
-      {onSelect
-        ? <button type="button" className={selected ? 'btn-dark' : 'btn-light'} onClick={onSelect}>{selected ? t('signup.plan.chosen') : t('signup.plan.choose')}</button>
-        : <Link href={`/signup?plan=${plan.code}`} className={featured ? 'btn-dark' : 'btn-light'}>{t('landing.plans.cta', { plan: planName(t, plan.code) })} <ArrowRight size={15} /></Link>}
+      {onSelect && <div className="plan-choose"><button type="button" className="btn-dark" aria-pressed={selected} onClick={onSelect}>{selected ? t('signup.plan.chosen') : t('signup.plan.choose')}</button></div>}
     </article>
   );
 }

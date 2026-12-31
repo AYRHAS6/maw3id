@@ -55,7 +55,7 @@ export default function App() {
       <Route path="/access" component={AccessPage} />
       <Route path="/join" component={JoinPage} />
       <Route path="/login" component={StaffLogin} />
-      <Route path="/signup">{() => <Signup step="type" />}</Route>
+      <Route path="/signup">{() => <Signup step="plan" />}</Route>
       <Route path="/signup/:step">{params => <Signup step={params.step} />}</Route>
       <Route path="/app">{() => <OrgSpace page="dashboard" />}</Route>
       <Route path="/app/operations/:tab">{params => <OrgSpace page="operations" tab={params.tab} />}</Route>

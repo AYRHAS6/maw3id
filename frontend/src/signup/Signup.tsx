@@ -1,6 +1,6 @@
 /**
  * Signup, on the real backend (platform-service through the api-gateway):
- *   type and plan -> admin account (organization PENDING_PAYMENT + first ORG_ADMIN in Keycloak)
+ *   plan -> admin account (organization PENDING_PAYMENT + first ORG_ADMIN in Keycloak)
  *   -> e-mail check (link with a one-time token) -> payment -> activation -> first sign-in
  *   -> onboarding wizard (first site, first queue, optional colleague).
  * The e-mail is real when the platform has an SMTP server (the link arrives in the mailbox), else
@@ -9,25 +9,25 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { ArrowLeft, ArrowRight, Building2, Check, Inbox, Landmark, LoaderCircle, Lock, LogIn, MailCheck, Stethoscope, type LucideIcon } from 'lucide-react';
-import { ORG_TYPES, PLAN_CODES, api, type OrgType, type PlanCode, type SignupDraft } from '../api';
+import { ArrowLeft, ArrowRight, Check, Inbox, LoaderCircle, Lock, LogIn, MailCheck } from 'lucide-react';
+import { api, type OrgType, type PlanCode, type SignupDraft } from '../api';
 import { accessToken, switchAccount } from '../auth';
 import { serverChanged } from '../http';
-import { VocabularyProvider, formatDay, translate, useT, type TKey } from '../i18n';
+import { VocabularyProvider, formatDay, useT, type TKey } from '../i18n';
 import { PlanCard } from '../landing/Landing';
 import { useApi } from '../shared/use-api';
 import { SpaceLink } from '../shared/SpaceLink';
 import { Brand, ErrorNote, Pill, planName } from '../shared/ui';
 import { addressElsewhere } from '../spaces';
 
-const STEPS = ['type', 'plan', 'account', 'verify', 'payment', 'activating', 'onboarding'] as const;
+const STEPS = ['plan', 'account', 'verify', 'payment', 'activating', 'onboarding'] as const;
 type Step = (typeof STEPS)[number];
-const TYPE_ICONS: Record<OrgType, LucideIcon> = { clinic: Stethoscope, agency: Building2, counter: Landmark };
+// new organizations are all "Guichet ou service public"; the older types stay for the existing ones
+const NEW_ORG_TYPE: OrgType = 'counter';
 
 /** The first step the draft still needs: a later step cannot be opened before. */
 function firstOpenStep(d: SignupDraft): Step {
-  if (!d.type) return 'type';
-  if (!d.plan) return 'plan';
+  if (!d.type || !d.plan) return 'plan';
   if (!d.orgId) return 'account';
   if (!d.emailVerified) return 'verify';
   if (d.status === 'PENDING_PAYMENT') return 'payment';
@@ -44,18 +44,17 @@ export function Signup({ step }: { step: string }) {
 
 function SignupSteps({ step }: { step: string }) {
   const draft = useApi(() => api.signup(), []);
-  if (draft.error) return <SignupShell step="type"><ErrorNote error={draft.error} /></SignupShell>;
+  if (draft.error) return <SignupShell step="plan"><ErrorNote error={draft.error} /></SignupShell>;
   if (!draft.data) return null;
   const d = draft.data;
-  const wanted = (STEPS as readonly string[]).includes(step) ? (step as Step) : 'type';
+  const wanted = (STEPS as readonly string[]).includes(step) ? (step as Step) : 'plan';
   const limit = firstOpenStep(d);
   // payment and activation can be revisited; nothing after the first missing piece can be opened
   const allowed = STEPS.indexOf(wanted) <= STEPS.indexOf(limit) || (wanted === 'activating' && d.emailVerified);
   const current: Step = allowed ? wanted : limit;
   return (
-    <VocabularyProvider type={d.type ?? 'agency'}>
+    <VocabularyProvider type={d.type ?? NEW_ORG_TYPE}>
       <SignupShell step={current}>
-        {current === 'type' && <TypeStep draft={d} />}
         {current === 'plan' && <PlanStep draft={d} />}
         {current === 'account' && <AccountStep draft={d} />}
         {current === 'verify' && <VerifyStep draft={d} />}
@@ -90,60 +89,29 @@ function StepHead({ step, title, text }: { step: Step; title: string; text?: str
   return <div className="signup-head"><div className="label">{t('signup.stepOf', { n: STEPS.indexOf(step) + 1, total: STEPS.length })}</div><h1>{title}</h1>{text && <p className="muted">{text}</p>}</div>;
 }
 
-// ---------------------------------------------------------------- 1. type
-
-function TypeStep({ draft }: { draft: SignupDraft }) {
-  const t = useT();
-  const [, navigate] = useLocation();
-  const search = useSearch();
-  const fromLanding = new URLSearchParams(search).get('plan');
-  const presetPlan = PLAN_CODES.find(code => code === fromLanding) ?? draft.plan;
-  const [busy, setBusy] = useState(false);
-  const choose = (type: OrgType) => { setBusy(true); api.signupChoose(type, presetPlan).then(() => navigate('/signup/plan')).finally(() => setBusy(false)); };
-  return (
-    <>
-      <StepHead step="type" title={t('signup.type.title')} text={t('signup.type.text')} />
-      <div className="type-grid">
-        {ORG_TYPES.map(type => {
-          const Icon = TYPE_ICONS[type];
-          return (
-            <button key={type} type="button" className={`type-card choice ${draft.type === type ? 'selected' : ''}`} disabled={busy} onClick={() => choose(type)} data-testid={`signup-type-${type}`}>
-              <span className="type-icon"><Icon size={22} /></span>
-              <h3>{translate(type, 'landing.types.name')}</h3>
-              <p>{translate(type, 'landing.types.hint')}</p>
-              <div className="type-words">{translate(type, 'landing.types.words')}</div>
-            </button>
-          );
-        })}
-      </div>
-      <p className="muted small-print">{t('signup.type.note')}</p>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------- 2. plan
+// ---------------------------------------------------------------- 1. plan
 
 function PlanStep({ draft }: { draft: SignupDraft }) {
   const t = useT();
   const [, navigate] = useLocation();
   const plans = useApi(() => api.plans(), []);
-  const select = (plan: PlanCode) => { void api.signupChoose(draft.type!, plan); };
+  const select = (plan: PlanCode) => { void api.signupChoose(NEW_ORG_TYPE, plan); };
   return (
     <>
       <StepHead step="plan" title={t('signup.plan.title')} text={t('signup.plan.text')} />
       <div className="pricing-row">
-        {(plans.data ?? []).map(plan => <PlanCard key={plan.code} plan={plan} all={plans.data ?? []} selected={draft.plan === plan.code} onSelect={() => select(plan.code)} />)}
+        {(plans.data ?? []).map((plan, i) => <PlanCard key={plan.code} plan={plan} all={plans.data ?? []} featured={i === 1} selected={draft.plan === plan.code} onSelect={() => select(plan.code)} />)}
       </div>
       <p className="muted small-print">{t('plan.provisional')} {t('signup.plan.rules')}</p>
       <div className="signup-actions">
-        <Link href="/signup/type" className="btn-light"><ArrowLeft size={15} /> {t('common.back')}</Link>
+        <span />
         <button className="btn-dark" disabled={!draft.plan} onClick={() => navigate('/signup/account')} data-testid="signup-next">{t('common.next')} <ArrowRight size={15} /></button>
       </div>
     </>
   );
 }
 
-// ---------------------------------------------------------------- 3. admin account
+// ---------------------------------------------------------------- 2. admin account
 
 function AccountStep({ draft }: { draft: SignupDraft }) {
   const t = useT();
@@ -180,7 +148,7 @@ function AccountStep({ draft }: { draft: SignupDraft }) {
   );
 }
 
-// ---------------------------------------------------------------- 4. e-mail check
+// ---------------------------------------------------------------- 3. e-mail check
 
 /**
  * The link is in the mailbox (real e-mail), or, when the e-mail is SIMULATED, in an outbox this tab
@@ -246,7 +214,7 @@ function VerifyLink({ token }: { token: string }) {
   );
 }
 
-// ---------------------------------------------------------------- 5. payment (Stripe TEST mode, or SIMULATED)
+// ---------------------------------------------------------------- 4. payment (Stripe TEST mode, or SIMULATED)
 
 function PaymentStep({ draft }: { draft: SignupDraft }) {
   const t = useT();
@@ -291,7 +259,7 @@ function PaymentStep({ draft }: { draft: SignupDraft }) {
   );
 }
 
-// ---------------------------------------------------------------- 6. activation
+// ---------------------------------------------------------------- 5. activation
 
 function ActivatingStep({ draft }: { draft: SignupDraft }) {
   const t = useT();
@@ -315,7 +283,7 @@ function ActivatingStep({ draft }: { draft: SignupDraft }) {
   );
 }
 
-// ---------------------------------------------------------------- 7. onboarding wizard (signed in)
+// ---------------------------------------------------------------- 6. onboarding wizard (signed in)
 
 // the staff address does not see this one's session storage: there, /access picks the organization again
 const STAFF_HOME = addressElsewhere('/access') ? '/access' : '/app/dashboard';

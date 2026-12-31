@@ -52,6 +52,60 @@ test('the site presents Maw3id and sends the staff to their own address', async 
   await expect(staff).toHaveURL(STAFF + '/login');
 });
 
+test('the site and the signup show the same offers, and the signup starts with them', async ({ page, context }) => {
+  const shared = ['MANAGER_ROLE', 'TICKET_TRANSFER', 'BRANDING', 'EXPORT', 'REMINDERS', 'FULL_STATS'];
+  await context.route('**/api/platform/plans', route => route.fulfill({ json: [
+    { code: 'ESSENTIEL', rank: 1, maxSites: 1, maxStaff: 3, modules: [], monthlyPrice: null },
+    { code: 'PRO', rank: 2, maxSites: 3, maxStaff: 10, modules: shared, monthlyPrice: null },
+    { code: 'MULTI_SITES', rank: 3, maxSites: null, maxStaff: null, modules: [...shared, 'AUDIT'], monthlyPrice: null },
+  ] }));
+  const offers = async () => {
+    await expect(page.locator('.plan-card')).toHaveCount(3);
+    return (await page.locator('.plan-card').allInnerTexts()).map(text => text.replace(/\s*(Choisir|Offre choisie)$/, '').trim());
+  };
+  await page.goto(SITE + '/');
+  const onSite = await offers();
+  // from the title to the last line: the same spacing on both pages
+  const spacing = () => page.getByTestId('plan-MULTI_SITES').evaluate(card =>
+    Math.round(card.querySelector('.plan-plus + .plan-feature')!.getBoundingClientRect().bottom - card.getBoundingClientRect().top));
+  const siteSpacing = await spacing();
+  expect(onSite.join(' ')).not.toMatch(/agence|SMS/i);
+  await expect(page.locator('.plan-card').locator('a, button')).toHaveCount(0);
+  await expect(page.locator('.type-card')).toHaveText(/^Guichet ou service public/);
+  await expect(page.getByText('POUR LES ORGANISATIONS ET AGENCES À GUICHETS')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Créer votre espace' }).first().click();
+  await expect(page.getByText('ÉTAPE 1 SUR 6')).toBeVisible();
+  expect(await offers()).toEqual(onSite);
+  expect(await spacing()).toBe(siteSpacing);
+  await expect(page.getByTestId('signup-next')).toBeDisabled();
+  // same size, same style and same level on the three cards, before and after a choice
+  const buttons = () => page.locator('.plan-choose button').evaluateAll(all => all.map(b => {
+    const { y, width, height } = b.getBoundingClientRect(), { backgroundColor, color, fontSize, justifyContent } = getComputedStyle(b);
+    return JSON.stringify([y, width, height].map(Math.round)) + [backgroundColor, color, fontSize, justifyContent];
+  }));
+  expect(new Set(await buttons()).size).toBe(1);
+  await page.getByTestId('plan-PRO').getByRole('button', { name: 'Choisir' }).click();
+  await expect(page.getByTestId('plan-PRO').getByRole('button')).toHaveText('Offre choisie');
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => new Set(await buttons()).size).toBe(1);
+  await page.getByTestId('signup-next').click();
+  await expect(page.locator('input[name=orgName]')).toBeVisible();
+  // the organization is created with the only type the site presents
+  const created = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/api/platform/signup'));
+  for (const [name, value] of [['orgName', 'Mairie'], ['adminName', 'Amal'], ['email', 'amal@example.test'], ['password', 'test-only-1'], ['password2', 'test-only-1']])
+    await page.locator(`input[name=${name}]`).fill(value);
+  await page.getByTestId('signup-create').click();
+  expect((await created).postDataJSON()).toMatchObject({ type: 'counter', plan: 'PRO' });
+  // the address of the step that no longer exists; on a phone, the offers fit the screen
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const path of ['/signup/type', '/']) {
+    await page.goto(SITE + path);
+    await expect(page.locator('.plan-card')).toHaveCount(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+
 test('the staff address opens the sign-in, and the signup goes back to the site', async ({ page }) => {
   await page.goto(STAFF + '/');
   await expect(page.getByTestId('button-login')).toBeVisible();
