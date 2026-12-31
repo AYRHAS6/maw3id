@@ -110,7 +110,7 @@ L'utilisateur SMTP n'est pas dans Terraform : son mot de passe se retrouverait d
    console Secrets Manager > `tiko/production/ses` > **Retrieve secret value** > **Edit**, remplir `TIKO_SMTP_USER`
    et `TIKO_SMTP_PASSWORD`, **Save**. AWS garde l'ancienne version vide en `AWSPREVIOUS` ; `session.sh` trouve toujours
    une seule version courante. Fermer ensuite la page de l'étape 3.
-6. Si `infra/secrets/initialize.py` est relancé plus tard, ce sera avec `--mail ses` : sinon il refuse, car il trouve
+6. Si `infra/secrets/initialize.py` est relancé plus tard, ce sera avec `--mail ses --payments stripe-test` : sinon il refuse, car il trouve
    des identifiants alors qu'il attend un envoi désactivé.
 
 **Sandbox :** tant qu'AWS n'a pas accepté la demande de sortie, le compte envoie 200 e-mails par jour, et seulement vers
