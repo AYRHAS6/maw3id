@@ -60,7 +60,7 @@ images:
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
 
   - name: tiko/organization-service
-    newTag: 01f552e045ec62395cd6740d57c35cfc5f52204b
+    newTag: a7f51d4f15e408d1b78f24244d9653a012bba701
 
   - name: tiko/queue-service
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
@@ -81,4 +81,4 @@ images:
     newTag: 017f01a0f7ac9874ae75a1a8f706971b343ecc17
 
   - name: tiko/frontend
-    newTag: 1da796eb151fe8c63a16e4df7476339b61126401
+    newTag: a7f51d4f15e408d1b78f24244d9653a012bba701
