@@ -210,7 +210,6 @@ public class QueueService {
         String agent = servicingAgent();
         Ticket ticket = tickets.findByIdForUpdate(ticketId).orElseThrow(QueueService::notFound);
         if (!ticket.canBeStartedBy(agent)) throw new TenantAccessException(403, "FORBIDDEN");
-        if (ticket.callExpired(java.time.Instant.now())) throw new ResponseStatusException(HttpStatus.CONFLICT, "COUNTER_UNAVAILABLE");
         ticket.startService(agent);
         return counterView(ticket.getQueue(), ticket.getAssignedCounterId());
     }

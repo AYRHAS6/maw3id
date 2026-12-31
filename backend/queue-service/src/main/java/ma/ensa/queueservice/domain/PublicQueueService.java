@@ -199,7 +199,7 @@ public class PublicQueueService {
     }
 
     public PublicTicketView assisted(String code, String name, UUID requestId) {
-        var caller = ma.ensa.tiko.context.TenantContextHolder.require().requireRole(TenantContext.ORG_ADMIN, TenantContext.MANAGER);
+        var caller = ma.ensa.tiko.context.TenantContextHolder.require().requireRole(TenantContext.AGENT, TenantContext.ORG_ADMIN, TenantContext.MANAGER);
         if (TenantContext.SUPPORT.equals(caller.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "FORBIDDEN");
         return admit(code, name, null, null, requestId, caller, null);
     }
@@ -250,8 +250,8 @@ public class PublicQueueService {
             // write while this organization's context is in force (row-level security), not at commit
             tickets.flush();
             if (operator != null) {
-                jdbc.update("INSERT INTO assisted_arrival_audit (organization_id, actor, ticket_id) VALUES (?,?,?)",
-                        q.getOrganizationId(), operator.subject(), ticket.getId());
+                jdbc.update("INSERT INTO assisted_arrival_audit (organization_id, actor, actor_email, ticket_id) VALUES (?,?,?,?)",
+                        q.getOrganizationId(), operator.subject(), operator.email().isEmpty() ? null : operator.email(), ticket.getId());
             }
             return view(ticket, false);
         });

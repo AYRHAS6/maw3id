@@ -285,17 +285,13 @@ def main() -> int:
             (anonymous.get(f"/api/public/tickets/{third}")[1] or {}).get("estimatedWaitMinutes"))
     _, desk = agent.post("/api/queues/agent-desk", {"counterId": counters[0], "paused": False, "release": False})
     c.check("resuming assigns the waiting ticket", third, ((desk or {}).get("current") or {}).get("id"))
-    # an unanswered call expires (the delay is shortened here instead of waiting two minutes)
+    # an unanswered call stays the agent's decision (the delay is shortened here instead of waiting two minutes)
     psql(queue_db, f"UPDATE ticket SET call_expires_at = now() - interval '1 second' WHERE id = '{third}'")
-    expired = None
-    for _ in range(30):
-        expired = psql(queue_db, f"SELECT status FROM ticket WHERE id = '{third}'")
-        if expired != "CALLED":
-            break
-        time.sleep(1)
-    c.check("an expired call is closed by the expiry job (no-show)", "NO_SHOW", expired)
+    time.sleep(8)  # longer than the job's period (5 s)
+    c.check("an unanswered call is not closed by itself", "CALLED", psql(queue_db, f"SELECT status FROM ticket WHERE id = '{third}'"))
+    c.check("the agent marks the absence", 200, agent.post(f"/api/tickets/{third}/no-show")[0])
     _, desk = agent.post("/api/queues/agent-desk", {"counterId": counters[0], "paused": False, "release": False})
-    c.check("the desk is free again after the expiry", None, (desk or {}).get("current"))
+    c.check("the desk is free again after the absence", None, (desk or {}).get("current"))
 
     print("6. A stays out of reach from B")
     c.check("citizen enrols at B", 204, citizen.post("/api/citizen/enrollment", organization=B["id"])[0])

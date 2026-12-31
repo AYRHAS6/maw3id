@@ -5,11 +5,24 @@ import { formatDate, formatTime, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { Button, CustomerLink, ErrorNote, LockedBadge, Pill, downloadText, lowestPlanWith, type Tone } from '../shared/ui';
 import { PageTools, hasModule, useOrg } from './OrgSpace';
+import { WalkInForm, WalkInList } from './WalkIns';
 
 const FILTERS = ['ALL', 'BOOKED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'] as const;
 const TONES: Record<AppointmentStatus, Tone> = { BOOKED: 'green', COMPLETED: 'gray', NO_SHOW: 'red', CANCELLED: 'gray' };
 
 export function AppointmentsPage() {
+  const t = useT();
+  const [walkIns, setWalkIns] = useState(false);
+  return <>
+    <nav className="operations-tabs" aria-label={t('org.nav.appointments')}>
+      <button type="button" aria-pressed={!walkIns} onClick={() => setWalkIns(false)}>{t('org.appointments.with')}</button>
+      <button type="button" aria-pressed={walkIns} onClick={() => setWalkIns(true)}>{t('org.appointments.without')}</button>
+    </nav>
+    {walkIns ? <><WalkInForm /><WalkInList /></> : <BookedAppointments />}
+  </>;
+}
+
+function BookedAppointments() {
   const t = useT();
   const { sites, session, plans, workspace } = useOrg();
   const list = useApi(async () => (await Promise.all(sites.map(site => api.siteAppointments(site.id))))

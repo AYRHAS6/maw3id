@@ -12,7 +12,7 @@ import { useLocation } from 'wouter';
 import { Building2, History, Lock, ShieldCheck } from 'lucide-react';
 import { ApiError, api, type AuditQuery, type PlatformOrg } from '../api';
 import { login, logout } from '../auth';
-import { formatDate, formatDay, formatTime, formatToday, useT, type TKey } from '../i18n';
+import { auditText, formatDate, formatDay, formatTime, formatToday, useT, type TKey } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { Brand, ConfirmDialog, ErrorNote, Pill, StatTile, planName } from '../shared/ui';
 import { Screen } from '../org/OrgSpace';
@@ -189,7 +189,7 @@ function AuditLog() {
           <tbody>
             {rows.length ? rows.map(a => (
               <tr key={a.id} className={a.code === 'TRANSITION_REFUSED' ? 'refused-row' : ''}>
-                <td className="table-time">{formatDate(a.at, 'short')} {formatTime(a.at)}</td><td>{a.orgName || t('platform.audit.platform')}</td><td>{a.actor}</td><td>{t(`audit.${a.code}` as TKey)}</td><td>{a.detail}</td>
+                <td className="table-time">{formatDate(a.at, 'short')} {formatTime(a.at)}</td><td>{a.orgName || t('platform.audit.platform')}</td><td>{a.actor}</td><td>{auditText(t, a.code)}</td><td>{a.detail}</td>
               </tr>
             )) : <tr><td colSpan={5} className="muted">{entries.data ? t('platform.audit.empty') : t('common.loading')}</td></tr>}
           </tbody>

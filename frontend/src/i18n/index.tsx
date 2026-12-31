@@ -65,3 +65,6 @@ export const formatDay = (isoDay: string) =>
   new Date(`${isoDay}T12:00:00Z`).toLocaleDateString(LOCALE, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 /** Today in Casablanca, for headers. */
 export const formatToday = () => formatDay(today()).replace(/\s\d{4}$/, '');
+
+/** What an audit line says. A code this version does not know yet is shown as it is, never an error. */
+export const auditText = (t: T, code: string): string => `audit.${code}` in fr ? t(`audit.${code}` as TKey) : code;

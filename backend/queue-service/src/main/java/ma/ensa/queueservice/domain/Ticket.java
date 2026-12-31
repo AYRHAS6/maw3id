@@ -145,10 +145,6 @@ public class Ticket {
         return reservedAgentSubject == null || reservedAgentSubject.equals(subject);
     }
 
-    boolean callExpired(Instant now) {
-        return status == TicketStatus.CALLED && callExpiresAt != null && !callExpiresAt.isAfter(now);
-    }
-
     public Instant getCallExpiresAt() { return callExpiresAt; }
 
     public void startService(String agentSubject) {

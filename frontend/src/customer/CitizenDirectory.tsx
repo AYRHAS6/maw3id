@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
+import { startAuth } from '../auth';
 import { useApi } from '../shared/use-api';
 import { CustomerShell } from './CustomerPages';
 import { PublicWorkspacePage } from './PublicWorkspace';
@@ -8,6 +9,9 @@ import { arrivalProof } from './arrival-link';
 import { QrScanner } from './QrScanner';
 
 export function CitizenNavigation({ current }: { current: 'services' | 'appointments' | 'arrival' | 'ticket' }) {
+  // a ticket opens by its link alone: whoever has no account gets no link to pages that need one
+  const signedIn = useApi(() => current === 'ticket' ? startAuth() : Promise.resolve(true), [current]);
+  if (current === 'ticket' && !signedIn.data) return null;
   return <nav className="operations-tabs" aria-label="Espace citoyen">
     <Link href="/citizen/services" aria-current={current === 'services' ? 'page' : undefined}>Prestations</Link>
     <Link href="/citizen" aria-current={current === 'appointments' ? 'page' : undefined}>Mes rendez-vous</Link>

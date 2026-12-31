@@ -13,8 +13,7 @@ import {
   type Appointment, type Checkout, type Counter, type Dashboard, type OnboardingInput, type OrgStatus, type OrgType,
   type Plan, type PlanCode, type Queue, type QueueInput, type Session, type SignupDraft, type Site, type SiteInput,
   type StaffInput, type StaffMember, type Ticket, type WorkspaceSettings,
-  type ServiceDefinition, type CounterDefinition, type CounterStation, type CounterLinks, type OccupiedCounter, type AgentDesk, type AgentAssignments, type WorkspaceAgent,
-} from './api';
+  type ServiceDefinition, type CounterDefinition, type CounterStation, type CounterLinks, type OccupiedCounter, type AgentDesk, type AgentAssignments, type WorkspaceAgent, type WalkIn } from './api';
 import { http, serverChanged } from './http';
 import { dayOf, today as todayInCasablanca } from './clock';
 
@@ -180,6 +179,8 @@ export const saveResourceHours = (kind: 'counters' | 'services', id: string, ope
 
 export const assistedArrival = (queueCode: string, name: string, requestId: string) =>
   http<LiveTicket>('POST', '/api/queues/assisted-arrivals', { queueCode, name, requestId });
+
+export const walkIns = (siteId: string) => http<WalkIn[]>('GET', '/api/queues/walk-ins?siteId=' + encodeURIComponent(siteId));
 
 export const agentDesk = async (counterId?: string, paused?: boolean, release = false): Promise<AgentDesk> => {
   const desk = await http<Omit<AgentDesk, 'queues'> & { queues: ServerQueue[] }>('POST', '/api/queues/agent-desk', { counterId, paused, release }, { notify: false });

@@ -5,6 +5,7 @@ import { useLiveUpdates } from '../shared/use-live-updates';
 import { useApi } from '../shared/use-api';
 import { ErrorNote } from '../shared/ui';
 import { useOrg } from './OrgSpace';
+import { WalkInForm } from './WalkIns';
 
 const labels: Record<AgentDesk['state'], string> = {
   CLOSED: 'Poste fermé', AVAILABLE: 'Disponible', RESERVED: 'Citoyen appelé', BUSY: 'Prise en charge en cours',
@@ -92,9 +93,13 @@ export function AgentStationPage() {
         <h3>{current.code} · {current.serviceName}</h3>
         {current.customerName && <p>{current.customerName}</p>}
         {desk?.state === 'RESERVED' && <>
-          {current.callExpiresAt && <p>Délai de présentation jusqu’à {formatTime(current.callExpiresAt)}</p>}
-          <button className="btn-dark" disabled={busy} onClick={() => void refresh(undefined, undefined, false, () => api.startDeskTicket(current.id))}>Démarrer la prise en charge</button>
-          <button className="btn-light" disabled={busy} onClick={() => void refresh(undefined, undefined, false, () => api.markDeskNoShow(current.id))}>Déclarer absent</button>
+          {current.callExpiresAt && desk && (Date.parse(desk.checkedAt) + elapsed * 1000 < Date.parse(current.callExpiresAt)
+            ? <p>Délai de présentation jusqu’à {formatTime(current.callExpiresAt)}</p>
+            : <p role="status">Le délai de présentation est dépassé : démarrez si le client arrive, sinon déclarez-le absent.</p>)}
+          <div className="button-row">
+            <button className="btn-dark" disabled={busy} onClick={() => void refresh(undefined, undefined, false, () => api.startDeskTicket(current.id))}>Démarrer la prise en charge</button>
+            <button className="btn-light" disabled={busy} onClick={() => void refresh(undefined, undefined, false, () => api.markDeskNoShow(current.id))}>Déclarer absent</button>
+          </div>
         </>}
         {desk?.state === 'BUSY' && <>
           <p>{duration == null ? 'Durée indisponible' : Math.floor(duration / 60) + ' min ' + duration % 60 + ' s'}</p>
@@ -107,5 +112,6 @@ export function AgentStationPage() {
       {tab === sections[2] && (desk?.history.length ? desk.history.map(ticket => <p key={ticket.id}>{ticket.code} · {ticket.serviceName}</p>)
         : <p>Aucune prise en charge terminée.</p>)}
     </section>
+    <WalkInForm />
   </>;
 }

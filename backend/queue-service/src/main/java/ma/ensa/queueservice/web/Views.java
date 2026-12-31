@@ -24,6 +24,10 @@ public final class Views {
     public record AgentDesk(String state, UUID counterId, StationTicket current, List<QueueView> queues,
                             List<StationTicket> history, Instant checkedAt) {}
 
+    /** A visit without appointment. registeredBy: the staff member who gave the ticket, null when nobody did. */
+    public record WalkIn(UUID id, String code, String customerName, String queueName, TicketStatus status, String counter,
+                         Instant createdAt, Instant calledAt, Instant closedAt, String registeredBy) {}
+
     public record CounterPresence(UUID counterId, boolean paused) {}
     public record OccupiedCounter(Long queueId, UUID counterId, String serviceName, String code, TicketStatus status, Instant calledAt, Instant serviceStartedAt) {}
 

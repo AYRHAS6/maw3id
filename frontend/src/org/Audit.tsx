@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ApiError, AUDIT_CODES, api, type AuditQuery } from '../api';
-import { formatDate, formatTime, useT, type TKey } from '../i18n';
+import { auditText, formatDate, formatTime, useT } from '../i18n';
 import { useApi } from '../shared/use-api';
 import { ErrorNote } from '../shared/ui';
 import { LockedPanel, PageTools, hasModule, useOrg } from './OrgSpace';
@@ -14,7 +14,7 @@ export function AuditFilters({ query, onChange, children }: { query: AuditQuery;
       {children}
       <select className="plain-select" value={query.code ?? ''} onChange={e => set({ code: e.target.value || undefined })} aria-label={t('org.audit.action')} data-testid="audit-code">
         <option value="">{t('org.audit.allActions')}</option>
-        {[...AUDIT_CODES].sort().map(code => <option key={code} value={code}>{t(`audit.${code}` as TKey)}</option>)}
+        {[...AUDIT_CODES].sort().map(code => <option key={code} value={code}>{auditText(t, code)}</option>)}
       </select>
       <input className="plain-input" placeholder={t('org.audit.actorPlaceholder')} value={query.actor ?? ''} onChange={e => set({ actor: e.target.value || undefined })} aria-label={t('org.audit.actor')} />
       <label className="filter-date">{t('org.stats.from')} <input type="date" value={query.from ?? ''} onChange={e => set({ from: e.target.value || undefined })} /></label>
@@ -45,7 +45,7 @@ export function AuditPage() {
           <thead><tr><th>{t('org.audit.when')}</th><th>{t('org.audit.actor')}</th><th>{t('org.audit.action')}</th><th>{t('org.audit.detail')}</th></tr></thead>
           <tbody>
             {entries.data?.length ? entries.data.map(a => (
-              <tr key={a.id}><td className="table-time">{formatDate(a.at, 'short')} {formatTime(a.at)}</td><td>{a.actor}</td><td>{t(`audit.${a.code}` as TKey)}</td><td>{a.detail}</td></tr>
+              <tr key={a.id}><td className="table-time">{formatDate(a.at, 'short')} {formatTime(a.at)}</td><td>{a.actor}</td><td>{auditText(t, a.code)}</td><td>{a.detail}</td></tr>
             )) : <tr><td colSpan={4} className="muted">{entries.data ? t('platform.audit.empty') : t('common.loading')}</td></tr>}
           </tbody>
         </table>
