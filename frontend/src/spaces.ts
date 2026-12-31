@@ -15,7 +15,7 @@ const configured: Hosts = { portal: import.meta.env.VITE_PORTAL_HOST, app: impor
 const clean = (host?: string) => host?.trim().toLowerCase() ?? '';
 const isLocal = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1';
 
-/** The provider's portal (localhost, the Tiko domain itself) serves no single organization. */
+/** The provider's portal (localhost, the Maw3id domain itself) serves no single organization. */
 export function onPortal(hostname = window.location.hostname, portalHost = configured.portal) {
   return isLocal(hostname) || (!!clean(portalHost) && hostname === clean(portalHost));
 }

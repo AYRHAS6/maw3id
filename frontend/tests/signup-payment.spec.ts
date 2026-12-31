@@ -68,7 +68,7 @@ async function payOnStripe(page: Page, email: string) {
   await fill(['#cardNumber', 'input[name="number"]', 'input[name="cardnumber"]'], '4242424242424242');
   await fill(['#cardExpiry', 'input[name="expiry"]', 'input[name="exp-date"]'], '12 / 34');
   await fill(['#cardCvc', 'input[name="cvc"]'], '123');
-  await fill(['#billingName', 'input[name="name"]'], 'Test Tiko', false);
+  await fill(['#billingName', 'input[name="name"]'], 'Test Maw3id', false);
   await fill(['#billingPostalCode', 'input[name="postalCode"]'], '20000', false);
   // the Pay button, in whichever frame holds it
   for (let i = 0; i < 60; i++) {

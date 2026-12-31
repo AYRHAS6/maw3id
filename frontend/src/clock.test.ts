@@ -1,7 +1,7 @@
 /**
- * Fix 2: one single "today", the date in Tiko's zone (a fixed UTC+0, as Morocco since tzdata 2026e),
+ * Fix 2: one single "today", the date in Maw3id's zone (a fixed UTC+0, as Morocco since tzdata 2026e),
  * from src/clock.ts. Tests run with the machine in America/Los_Angeles (vitest.config.ts). At
- * 2026-12-01 03:00 UTC it is still Nov 30 there, but already Dec 1 for Tiko.
+ * 2026-12-01 03:00 UTC it is still Nov 30 there, but already Dec 1 for Maw3id.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

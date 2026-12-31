@@ -18,7 +18,7 @@ export function Brand({ dark = false, href = '/' }: { dark?: boolean; href?: str
   return (
     <Link href={href} className="brand" data-testid="link-home">
       <span className="brand-mark"><i /><i /><i /><i /></span>
-      <span className={`brand-word ${dark ? 'dark' : ''}`}>tiko<span>.</span></span>
+      <span className={`brand-word ${dark ? 'dark' : ''}`}>maw3id<span>.</span></span>
     </Link>
   );
 }

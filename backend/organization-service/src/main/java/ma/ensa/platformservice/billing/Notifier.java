@@ -85,17 +85,17 @@ public class Notifier {
     private String[] message(Code code, String organization, LocalDate due) {
         String dueText = due == null ? "" : DAY.format(due);
         return switch (code) {
-            case DUE_SOON -> new String[]{"Votre prochaine échéance Tiko",
+            case DUE_SOON -> new String[]{"Votre prochaine échéance Maw3id",
                     "Bonjour,\n\nL'abonnement de " + organization + " arrive à échéance le " + dueText
                             + ". Pensez à régler la facture depuis la page « Offre et paiement » de votre espace."};
             case PAST_DUE -> new String[]{"Paiement en attente",
                     "Bonjour,\n\nL'échéance du " + dueText + " de " + organization + " n'est pas encore réglée. Votre espace reste accessible "
                             + "pendant le délai de grâce, puis il sera suspendu. Réglez la facture depuis « Offre et paiement »."};
             case SUSPENDED -> new String[]{"Accès suspendu",
-                    "Bonjour,\n\nL'accès de " + organization + " à Tiko est suspendu. Vos données sont conservées. "
+                    "Bonjour,\n\nL'accès de " + organization + " à Maw3id est suspendu. Vos données sont conservées. "
                             + "Connectez-vous en administrateur pour en savoir plus."};
             case REACTIVATED -> new String[]{"Accès rétabli",
-                    "Bonjour,\n\nMerci : l'accès de " + organization + " à Tiko est rétabli."};
+                    "Bonjour,\n\nMerci : l'accès de " + organization + " à Maw3id est rétabli."};
             case CANCELLED -> new String[]{"Abonnement résilié",
                     "Bonjour,\n\nL'abonnement de " + organization + " est résilié. Vos données seront supprimées dans "
                             + "le délai annoncé, sauf les factures, conservées pour la comptabilité."};

@@ -52,7 +52,7 @@ class StaffInvitations {
                 INSERT INTO staff_invitation(token_hash,organization_id,email,name,role,expires_at)
                 VALUES (?,?,?,?,?,now()+interval '48 hours')
                 """).params(Tokens.hash(token),organization,recipient,input.name().strip(),input.role()).update();
-        email.send(organization,recipient,"Votre invitation à rejoindre Tiko",
+        email.send(organization,recipient,"Votre invitation à rejoindre Maw3id",
                 "Connectez-vous avec cette adresse pour accepter votre invitation. Ce lien expire dans 48 heures.\n\n"
                 + properties.appUrl() + "/join?token=" + token);
     }

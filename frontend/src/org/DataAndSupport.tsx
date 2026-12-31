@@ -22,7 +22,7 @@ export function DataAndSupport() {
 
   const exportAll = () => {
     setError(null); setExporting(true);
-    api.fullExport().then(json => downloadText(`tiko-export-${new Date().toISOString().slice(0, 10)}.json`, json)).catch(setError).finally(() => setExporting(false));
+    api.fullExport().then(json => downloadText(`maw3id-export-${new Date().toISOString().slice(0, 10)}.json`, json)).catch(setError).finally(() => setExporting(false));
   };
   const grant = () => { setError(null); api.grantSupport(hours).catch(setError); };
   const revoke = (id: string) => { setError(null); api.revokeSupport(id).catch(setError); };

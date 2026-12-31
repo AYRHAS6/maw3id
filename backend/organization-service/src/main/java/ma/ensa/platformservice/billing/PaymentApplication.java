@@ -80,7 +80,7 @@ public class PaymentApplication {
                 WHERE o.id=? AND o.status='ACTIVE' AND m.role='ORG_ADMIN' AND m.active
                 ORDER BY m.created_at,m.id LIMIT 1
                 """).param(id).query(String.class).optional().ifPresent(recipient ->
-                email.send(id,recipient,"Votre espace Tiko est ouvert",
+                email.send(id,recipient,"Votre espace Maw3id est ouvert",
                         "Connectez-vous avec l’adresse vérifiée lors de l’inscription pour configurer votre organisation.\n\n"
                         + configuration.appUrl() + "/access"));
         return null;

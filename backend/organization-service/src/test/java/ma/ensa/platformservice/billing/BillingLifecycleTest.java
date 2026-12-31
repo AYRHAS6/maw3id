@@ -71,16 +71,16 @@ class BillingLifecycleTest extends PlatformIntegrationTest {
         // nobody is warned 3 days before
         day("2026-11-28", org);
         assertThat(org.count("SELECT count(*) FROM invoice WHERE organization_id = :org")).isZero();
-        assertThat(mails(org, "Votre prochaine échéance Tiko")).isZero();
+        assertThat(mails(org, "Votre prochaine échéance Maw3id")).isZero();
         // D-2: December's invoice and the warning, to each active admin (2)
         day("2026-11-29", org);
         assertThat(org.count("SELECT count(*) FROM invoice WHERE organization_id = :org AND kind = 'MONTHLY' AND period_start = DATE '2026-12-01' AND period_end = DATE '2026-12-31' AND status = 'OPEN'")).isEqualTo(1);
-        assertThat(mails(org, "Votre prochaine échéance Tiko")).isEqualTo(2);
+        assertThat(mails(org, "Votre prochaine échéance Maw3id")).isEqualTo(2);
         assertThat(org.status()).isEqualTo("ACTIVE");
         // the same day again: nothing twice
         day("2026-11-29", org);
         assertThat(org.count("SELECT count(*) FROM invoice WHERE organization_id = :org")).isEqualTo(1);
-        assertThat(mails(org, "Votre prochaine échéance Tiko")).isEqualTo(2);
+        assertThat(mails(org, "Votre prochaine échéance Maw3id")).isEqualTo(2);
         // D: PAST_DUE (full access, banner) and its e-mail
         day("2026-12-01", org);
         assertThat(org.status()).isEqualTo("PAST_DUE");
@@ -147,7 +147,7 @@ class BillingLifecycleTest extends PlatformIntegrationTest {
         org.openInvoice("UPGRADE", "2026-11-20", "2026-11-30", "2026-12-01");
         day("2026-11-29", org);
         assertThat(org.count("SELECT count(*) FROM invoice WHERE organization_id = :org AND kind = 'MONTHLY'")).as("no next month").isZero();
-        assertThat(mails(org, "Votre prochaine échéance Tiko")).isZero();
+        assertThat(mails(org, "Votre prochaine échéance Maw3id")).isZero();
         day("2026-12-01", org);
         assertThat(org.status()).isEqualTo("CANCELLED");
         assertThat(org.value("SELECT cancelled_on FROM subscription WHERE organization_id = :org")).isEqualTo(java.sql.Date.valueOf("2026-12-01"));

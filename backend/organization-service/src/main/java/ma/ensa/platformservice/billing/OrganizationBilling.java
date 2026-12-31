@@ -108,7 +108,7 @@ public class OrganizationBilling {
         if (!current.canPay()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PAY");
         }
-        return payments.startCheckout(org, "Tiko " + current.plan(), properties.appUrl() + "/app/plan?return=payment",
+        return payments.startCheckout(org, "Maw3id " + current.plan(), properties.appUrl() + "/app/plan?return=payment",
                 properties.appUrl() + "/app/plan");
     }
 
