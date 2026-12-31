@@ -127,7 +127,7 @@ export function PlanCard({ plan, all, featured = false, selected = false, onSele
       {lower && extra.length > 0 && <div className="plan-feature plan-plus">{t('landing.plans.plus', { plan: planName(t, lower.code) })}</div>}
       {extra.map(m => <div className="plan-feature" key={m}><Check size={15} /> {t(`module.${m}` as TKey)}</div>)}
       {missing.map(m => <div className="plan-feature plan-missing" key={m}><span>{t(`module.${m}` as TKey)}</span><LockedBadge plan={lowestPlanWith(m, all)} /></div>)}
-      {onSelect && <button type="button" className={selected ? 'btn-dark' : 'btn-light'} onClick={onSelect}>{selected ? t('signup.plan.chosen') : t('signup.plan.choose')}</button>}
+      {onSelect && <div className="plan-choose"><button type="button" className="btn-dark" aria-pressed={selected} onClick={onSelect}>{selected ? t('signup.plan.chosen') : t('signup.plan.choose')}</button></div>}
     </article>
   );
 }

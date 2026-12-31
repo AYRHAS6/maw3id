@@ -141,6 +141,9 @@ small.cell-sub.cell-sub { display: block; font-size: 11.5px; line-height: 1.3; }
 .plan-card .plan-missing { display: flex; justify-content: space-between; gap: 8px; color: hsl(var(--muted-foreground)); font-size: 13px; }
 .plan-card .plan-plus { font-weight: 700; font-size: 13px; margin-top: 4px; }
 .plan-card.plan-selected { outline: 3px solid rgba(31, 163, 138, .45); }
+/* signup: the button sits at the bottom of each card, at the same level whatever the length of the offer */
+.signup-body .plan-card { padding-bottom: 78px; }
+.plan-choose { position: absolute; left: 22px; right: 22px; bottom: 20px; }
 .plans-note { margin-top: 16px; }
 
 /* signup */

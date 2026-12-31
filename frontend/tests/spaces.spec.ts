@@ -65,6 +65,10 @@ test('the site and the signup show the same offers, and the signup starts with t
   };
   await page.goto(SITE + '/');
   const onSite = await offers();
+  // from the title to the last line: the same spacing on both pages
+  const spacing = () => page.getByTestId('plan-MULTI_SITES').evaluate(card =>
+    Math.round(card.querySelector('.plan-plus + .plan-feature')!.getBoundingClientRect().bottom - card.getBoundingClientRect().top));
+  const siteSpacing = await spacing();
   expect(onSite.join(' ')).not.toMatch(/agence|SMS/i);
   await expect(page.locator('.plan-card').locator('a, button')).toHaveCount(0);
   await expect(page.locator('.type-card')).toHaveText(/^Guichet ou service public/);
@@ -73,8 +77,18 @@ test('the site and the signup show the same offers, and the signup starts with t
   await page.getByRole('link', { name: 'Créer votre espace' }).first().click();
   await expect(page.getByText('ÉTAPE 1 SUR 6')).toBeVisible();
   expect(await offers()).toEqual(onSite);
+  expect(await spacing()).toBe(siteSpacing);
   await expect(page.getByTestId('signup-next')).toBeDisabled();
+  // same size, same style and same level on the three cards, before and after a choice
+  const buttons = () => page.locator('.plan-choose button').evaluateAll(all => all.map(b => {
+    const { y, width, height } = b.getBoundingClientRect(), { backgroundColor, color, fontSize, justifyContent } = getComputedStyle(b);
+    return JSON.stringify([y, width, height].map(Math.round)) + [backgroundColor, color, fontSize, justifyContent];
+  }));
+  expect(new Set(await buttons()).size).toBe(1);
   await page.getByTestId('plan-PRO').getByRole('button', { name: 'Choisir' }).click();
+  await expect(page.getByTestId('plan-PRO').getByRole('button')).toHaveText('Offre choisie');
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => new Set(await buttons()).size).toBe(1);
   await page.getByTestId('signup-next').click();
   await expect(page.locator('input[name=orgName]')).toBeVisible();
   // the organization is created with the only type the site presents
