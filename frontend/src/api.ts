@@ -113,7 +113,7 @@ export const AUDIT_CODES = [
   // written by the real backend
   'EMAIL_VERIFIED', 'STAFF_ROLE_CHANGED', 'STAFF_REMOVED', 'CANCELLATION_SCHEDULED', 'CANCELLATION_WITHDRAWN', 'ORG_PURGED',
   'PAYMENT_TO_REVIEW', 'PAYMENT_REVIEWED', 'GRACE_EXTENDED', 'SUPER_ADMIN_CREATED',
-  'SUPPORT_ACCESS_GRANTED', 'SUPPORT_ACCESS_REVOKED', 'SUPPORT_ACCESS_USED',
+  'SUPPORT_ACCESS_GRANTED', 'SUPPORT_ACCESS_REVOKED', 'SUPPORT_ACCESS_USED', 'STAFF_INVITATION_ACCEPTED',
 ] as const;
 export type AuditCode = (typeof AUDIT_CODES)[number];
 export type AuditEntry = { id: string; at: string; actor: string; code: AuditCode; detail: string };
@@ -170,6 +170,8 @@ export type ResourceHours = { opensAt?: string | null; closesAt?: string | null 
 export type CounterDefinition = { id: string; code: string; name: string; active: boolean; maintenance: boolean; serviceIds: string[] } & ResourceHours;
 export type CounterLinks = { counterId: string; previous: string[]; desired: string[] };
 export type DeskTicket = { id: string; code: string; serviceName: string; customerName?: string; status: TicketStatus; serviceStartedAt?: string; callExpiresAt?: string };
+/** A visit without appointment, as the staff trace it. registeredBy: who gave the ticket. */
+export type WalkIn = { id: string; code: string; customerName: string | null; queueName: string; status: TicketStatus; counter: string | null; createdAt: string; calledAt: string | null; closedAt: string | null; registeredBy: string | null };
 export type AgentDesk = { state: 'CLOSED' | 'AVAILABLE' | 'RESERVED' | 'BUSY' | 'PAUSED' | 'UNAVAILABLE'; counterId: string | null; current: DeskTicket | null; queues: Queue[]; history: DeskTicket[]; checkedAt: string };
 export type OccupiedCounter = { queueId: number; counterId: string | null; serviceName: string; code: string; status: 'CALLED' | 'IN_SERVICE'; calledAt?: string; serviceStartedAt?: string };
 export type CounterStation = Omit<CounterDefinition, 'serviceIds'> & { queueIds: number[]; serviceIds: string[] };
@@ -310,6 +312,7 @@ export const api = {
   counterStations: server.counterStations,
   agentDesk: server.agentDesk,
   assistedArrival: server.assistedArrival,
+  walkIns: server.walkIns,
   saveResourceHours: server.saveResourceHours,
   assistedAppointmentArrival: server.assistedAppointmentArrival,
   startDeskTicket: server.startDeskTicket,

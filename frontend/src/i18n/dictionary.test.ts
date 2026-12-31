@@ -3,8 +3,12 @@
  * ALREADY_WAITING is removed: customers have no account, so the server cannot know "you already
  * hold a ticket"; the code had no use.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AUDIT_CODES, ERROR_CODES } from '../api';
+import { auditText, translate, type T } from './index';
 import { fr } from './fr';
 
 const keys = Object.keys(fr);
@@ -29,5 +33,24 @@ describe('audit codes', () => {
     for (const code of AUDIT_CODES) expect(keys).toContain(`audit.${code}`);
     const orphans = keys.filter(k => k.startsWith('audit.')).filter(k => !(AUDIT_CODES as readonly string[]).includes(k.slice('audit.'.length)));
     expect(orphans).toEqual([]);
+  });
+
+  it('every code the server writes in the log has a sentence', () => {
+    const root = fileURLToPath(new URL('../../../backend/organization-service/src/main/java', import.meta.url));
+    const written = new Set<string>();
+    for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.java'))) {
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const line of source.matchAll(/\baudit\([^;]*?;|INSERT INTO audit_log[^;]*;/g)) {
+        for (const code of line[0].matchAll(/["']([A-Z]+(?:_[A-Z]+)+)["']/g)) written.add(code[1]);
+      }
+    }
+    expect(written.size).toBeGreaterThan(20);
+    expect([...written].filter(code => !keys.includes(`audit.${code}`))).toEqual([]);
+  });
+
+  it('a code this version does not know is shown as it is, and never breaks the page', () => {
+    const t: T = (key, params) => translate('counter', key, params);
+    expect(auditText(t, 'STAFF_INVITATION_ACCEPTED')).toBe('Invitation acceptée');
+    expect(auditText(t, 'SOMETHING_NEW')).toBe('SOMETHING_NEW');
   });
 });

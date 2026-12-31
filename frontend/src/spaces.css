@@ -79,6 +79,15 @@
 /* a logo is shown whole, whatever its shape and the color of the space */
 img.org-mark.org-mark { object-fit: contain; background: #fff; border: 1px solid #e1eae5; padding: 2px; box-sizing: border-box; }
 
+/* a ticket given at the desk */
+.walk-in-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 14px; align-items: end; margin: 16px 0 0; }
+.ticket-qr { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.ticket-qr > * { margin: 0; }
+.ticket-qr .qr-box { width: min(260px, 100%); height: auto; background: #fff; border-radius: 14px; }
+.ticket-qr p { font-size: 14px; line-height: 1.5; color: #4e6258; }
+.ticket-qr .btn-dark { min-height: 44px; width: 100%; justify-content: center; }
+:is(.book-card + .table-card, .book-card + .operations-tabs) { margin-top: 18px; }
+
 /* the signed-in customer */
 .client-app .client-top { position: relative; z-index: 20; }
 .profile-menu { position: relative; margin-left: auto; }
@@ -95,7 +104,7 @@ img.org-mark.org-mark { object-fit: contain; background: #fff; border: 1px solid
 
 @media (max-width: 720px) {
   .centered-page .centered-card { padding: 26px 22px; }
-  .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .field-grid, .walk-in-form { grid-template-columns: minmax(0, 1fr); }
   .settings-page .settings-card { padding: 20px; }
   .settings-page .settings-card > footer .btn-dark { width: 100%; }
   .tenant-content .book-card { padding: 18px; }

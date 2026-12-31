@@ -106,6 +106,7 @@ class EndpointIsolationTest {
             // supervision: who is at which counter, which counters are busy (lists of the caller's scope only)
             entry("GET /api/queues/counter-presence", t -> get("/api/queues/counter-presence")),
             entry("GET /api/queues/occupied-counters", t -> get("/api/queues/occupied-counters")),
+            entry("GET /api/queues/walk-ins", t -> get("/api/queues/walk-ins").param("siteId", t.site())),
             // a walk-in registered at the desk, by the queue's public code
             entry("POST /api/queues/assisted-arrivals", t -> post("/api/queues/assisted-arrivals").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"queueCode\":\"code-" + t.site() + "\",\"name\":\"Visiteur\",\"requestId\":\"" + UUID.randomUUID() + "\"}")));
@@ -246,6 +247,19 @@ class EndpointIsolationTest {
         resetData();
         assertThat(mvc.perform(get("/api/queues").param("siteId", A1.site()).with(signedAs(AGENT_A1))).andReturn()
                 .getResponse().getContentAsString()).contains("queue-site-a1");
+    }
+
+    /** The agent gives a ticket without appointment; the customer follows it with its link only, the staff keep a trace. */
+    @Test
+    void aWalkInRegisteredByTheAgentIsPublicByItsLinkAndTracedForTheStaff() throws Exception {
+        var given = mvc.perform(CASES.get("POST /api/queues/assisted-arrivals").apply(A1).with(signedAs(AGENT_A1))).andReturn().getResponse();
+        assertThat(given.getStatus()).isEqualTo(200);
+        String id = com.jayway.jsonpath.JsonPath.read(given.getContentAsString(), "$.id");
+        assertThat(mvc.perform(get("/api/public/tickets/" + id)).andReturn().getResponse().getStatus()).isEqualTo(200);
+        for (TenantContext staff : List.of(AGENT_A1, MANAGER_A1, ADMIN_A)) {
+            String log = mvc.perform(CASES.get("GET /api/queues/walk-ins").apply(A1).with(signedAs(staff))).andReturn().getResponse().getContentAsString();
+            assertThat(log).as(staff.role()).contains(id, "Visiteur", "agent@a.test");
+        }
     }
 
     @Test

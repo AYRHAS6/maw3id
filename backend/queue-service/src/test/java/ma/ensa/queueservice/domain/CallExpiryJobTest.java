@@ -15,10 +15,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Regression: the expiry job runs under row-level security as the service role. Its UPDATE used to
- * be refused by PostgreSQL ("new row violates row-level security policy") because the resulting
- * NO_SHOW row was not visible to the job's SELECT policy, so an unanswered call kept its counter
- * busy forever. Fixed by V26.
+ * An unanswered call is never closed as an absence by the service: the agent decides (V28). With the
+ * option on, the job only puts it back in line, once. It runs under row-level security.
  */
 @SpringBootTest(properties = "tiko.queue.call-expiry-poll-ms=3600000")
 class CallExpiryJobTest {
@@ -35,9 +33,13 @@ class CallExpiryJobTest {
 
     @Autowired
     CallExpiryJob job;
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired
+    ma.ensa.tiko.context.TenantDatabase tenants;
 
     @Test
-    void anExpiredCallBecomesANoShowAndAPendingCallIsLeftAlone() throws Exception {
+    void anExpiredCallWaitsForTheAgentAndIsRequeuedOnlyWithTheOption() throws Exception {
         UUID expired = UUID.randomUUID();
         UUID pending = UUID.randomUUID();
         try (Connection c = QueueTestDatabase.superuser(URL); Statement s = c.createStatement()) {
@@ -52,10 +54,19 @@ class CallExpiryJobTest {
                     + pending + "', 2, 900, 'org-x', 'site-x', 'CALLED', now(), now() + interval '2 minutes')");
         }
 
-        job.expire();
+        job.requeue();
+        assertThat(status(expired)).isEqualTo("CALLED");
 
-        assertThat(status(expired)).isEqualTo("NO_SHOW");
+        var withOption = new CallExpiryJob(jdbc, tenants, true);
+        withOption.requeue();
+        assertThat(status(expired)).isEqualTo("WAITING");
         assertThat(status(pending)).isEqualTo("CALLED");
+
+        try (Connection c = QueueTestDatabase.superuser(URL); Statement s = c.createStatement()) {
+            s.execute("UPDATE ticket SET status='CALLED' WHERE id='" + expired + "'");
+        }
+        withOption.requeue(); // once only: the second time is the agent's decision too
+        assertThat(status(expired)).isEqualTo("CALLED");
     }
 
     private static String status(UUID id) throws Exception {
